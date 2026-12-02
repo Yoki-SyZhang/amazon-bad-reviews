@@ -1,8 +1,9 @@
 # ② Spark, step 4 of 4: pick the low-star reviews that DeepSeek will read (⑤ AI step).
 #
 # Two samples that never overlap:
-#   discovery  2,000 reviews (1,000 per category) -> find the complaint types (plan 6.1)
-#   label      3,000 reviews (500 per category x tier) -> label with the final tags, answer Q1 (plan 6.2)
+#   discovery  ~2,460 reviews (1,000 per category + at least 40 per tier_group)
+#              -> find the complaint types (plan 6.1); later also labeled, only as extra training data for 6.4
+#   label      3,000 reviews (500 per category x tier, in proportion within each) -> label, answer Q1 (plan 6.2)
 # The tags are found on one set and measured on another, so the shares in Q1 are not tuned to the data they report.
 #
 # Reads   gold/product_stats, silver/reviews
@@ -14,6 +15,7 @@ from pyspark.sql import SparkSession, Window, functions as F
 p = argparse.ArgumentParser()
 p.add_argument("--bucket", required=True)
 p.add_argument("--n-discovery", type=int, default=1000)  # per category
+p.add_argument("--min-per-group", type=int, default=40)  # discovery floor per tier_group (small subcategories)
 p.add_argument("--n-label", type=int, default=500)       # per category x tier
 p.add_argument("--per-product", type=int, default=3)     # max reviews from one product, over both samples
 p.add_argument("--min-chars", type=int, default=20)      # shorter text has nothing to label ("Bad", "")
@@ -40,9 +42,15 @@ pool = (spark.read.parquet(f"{a.bucket}/silver/reviews")
 pool = (pool.withColumn("k", F.row_number().over(Window.partitionBy("category", "parent_asin").orderBy("r")))
         .filter(F.col("k") <= a.per_product))
 
-# Discovery: first n per category in hash order. Covers every subcategory roughly in proportion to its low-star reviews.
-disc = (pool.withColumn("k", F.row_number().over(Window.partitionBy("category").orderBy("r")))
-        .filter(F.col("k") <= a.n_discovery).withColumn("split", F.lit("discovery")))
+def first(by, n):   # the first n reviews in hash order within each group
+    w = Window.partitionBy(*by).orderBy("r")
+    return pool.withColumn("k", F.row_number().over(w)).filter(F.col("k") <= n).drop("k")
+
+# Discovery: first n per category in hash order (in proportion to low-star reviews), plus the first m of every
+# tier_group, so small subcategories (Men's Grooming, Vision, ...) still have examples. Big groups gain nothing:
+# their first m are already inside the first n of the category, so this only tops up the small ones.
+disc = (first(["category"], a.n_discovery).unionByName(first(["category", "tier_group"], a.min_per_group))
+        .dropDuplicates(["review_id"]).withColumn("split", F.lit("discovery")))
 
 # Label: from what is left, first n per category x tier
 label = (pool.join(disc.select("review_id"), "review_id", "left_anti")
@@ -58,4 +66,6 @@ sample.coalesce(1).write.mode("overwrite").json(f"{a.bucket}/gold/label_sample")
 s = spark.read.json(f"{a.bucket}/gold/label_sample")
 s.groupBy("split", "category", "tier").count().orderBy("split", "category", "tier").show(20, truncate=False)
 print("distinct review_id:", s.select("review_id").distinct().count(), "of", s.count())
+# smallest tier_groups in discovery: each should have >= min-per-group (fewer only if the group has fewer reviews)
+s.filter("split = 'discovery'").groupBy("category", "tier_group").count().orderBy("count").show(8, truncate=False)
 spark.stop()
