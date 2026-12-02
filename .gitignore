@@ -1,0 +1,15 @@
+# Secrets: API keys and connection strings live only here
+.env
+
+# Data: too big for git; the README says where it comes from
+data/
+*.jsonl
+*.parquet
+
+# Python
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
