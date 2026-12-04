@@ -1,0 +1,10 @@
+- skin_hair_damage: the customer says it harmed skin, scalp, hair, lashes or nails: rash, burning, itching, breakouts, irritation,
+  hair made dry, brittle or broken, hair, lash or nail loss or damage.
+- bad_texture: how it feels or behaves on skin, hair or nails, with no harm: greasy, sticky, gritty, clumpy, cakey,
+  streaky, too thick or thin, leaves residue, hard to wash off or remove.
+Close calls for these types:
+- The harm must be named: "not great for my sensitive skin" is not skin_hair_damage.
+- Harm to the body -> skin_hair_damage ("broke me out", "my lashes fell out"). An unpleasant feel with no harm
+  -> bad_texture ("left my hair greasy", "feels sticky").
+- Shade or color not as shown -> listing_mismatch. Poor coverage, smudges, fades or does not stay on -> not_effective,
+  not bad_texture.

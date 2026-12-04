@@ -1,0 +1,14 @@
+- side_effect: the customer says it harmed the body: nausea, stomach pain, diarrhea, headache, other pain, allergic reaction, gums or skin
+  hurt by the product.
+- bad_taste: bad taste or aftertaste.
+- poor_fit: does not fit the body or the thing it goes on: too tight or loose, painful to wear, will not stay in place,
+  keeps falling off or slipping.
+- inaccurate_reading: a device whose job is to measure (scale, thermometer, blood pressure or glucose monitor,
+  oximeter) gives wrong or inconsistent readings.
+Close calls for these types:
+- The harm must be named: "not good for my stomach" with no symptom is not side_effect.
+- A measuring device that reads wrong -> inaccurate_reading, not not_effective.
+- A brace, mask, patch, earplug or cover that will not stay on -> poor_fit, not not_effective.
+- Pain from wearing it because of the fit -> poor_fit. Harm from what is taken or applied (pill, drink, cream) -> side_effect.
+- Size differs from the listing -> listing_mismatch. Size as listed but it fits badly -> poor_fit.
+- Pill too big or hard to swallow -> hard_to_use.
