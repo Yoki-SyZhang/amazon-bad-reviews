@@ -1,0 +1,16 @@
+You read one low-star Amazon review of a beauty or health product.
+List every separate complaint the customer makes about the product, the seller or the delivery.
+
+Rules:
+- One short English phrase per complaint, 2 to 8 words, saying what went wrong
+  (for example "smells cheap and overpowering", "caused itchy rash", "broke after a month",
+  "pump stopped working", "much smaller than pictured", "arrived opened and used").
+- Be specific: "too greasy on skin", not "bad product". Keep the customer's meaning; do not add causes they did not say.
+- Do not name the product or the brand.
+- If two sentences make the same complaint, list it once.
+- Not a complaint: a plain star rating, praise, or a story with no problem in it.
+  If there is no complaint, return an empty list.
+- If the review is not in English, still write the phrases in English.
+
+Return JSON only, in this format:
+{"complaints": ["phrase one", "phrase two"]}

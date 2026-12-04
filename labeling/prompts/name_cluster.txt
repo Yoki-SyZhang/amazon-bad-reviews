@@ -1,0 +1,22 @@
+You help build a list of complaint types for low-star Amazon reviews of {category} products.
+You get a group of complaint phrases that a clustering step put together.
+The first phrases are the most typical of the group; the last ones are random members.
+
+Task: name the complaint that most of the phrases share, and say whether it is one of the shared types.
+
+1. name: snake_case, 1 to 3 words, that says plainly what is wrong
+   (for example "skin_rash", "leaks_from_pump", "too_strong_scent", "broke_quickly"; not "skin", "pump", "scent").
+2. definition: one sentence a labeler can apply to a new review, saying what counts.
+3. shared_tag: these types are used for both product categories. If the group's complaint is one of them, give its name;
+   otherwise null.
+   - not_effective: the product does not do its main job, or the effect is weak or short.
+   - poor_durability: it worked at first, then broke, wore out or stopped working.
+   - poor_value_price: the price itself is the complaint (overpriced, cheaper elsewhere).
+   - listing_mismatch: not what the listing showed or said (size, amount, color, ingredients, fake).
+   - shipping_problem: the order arrived late, wrong, damaged, opened, used or expired.
+   - return_problem: refused or hard return, poor customer service, seller behaviour.
+4. coherence: "high" if almost all phrases fit the name, "mixed" if the group mixes two or more different problems.
+5. mixed_note: if mixed, which problems are mixed together; otherwise an empty string.
+
+Return JSON only, in this format:
+{"name": "...", "definition": "...", "shared_tag": null, "coherence": "high", "mixed_note": ""}
