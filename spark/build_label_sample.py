@@ -2,12 +2,13 @@
 #
 # Two samples that never overlap:
 #   discovery  ~2,460 reviews (1,000 per category + at least 40 per tier_group)
-#              -> find the complaint types (plan 6.1); later also labeled, only as extra training data for 6.4
-#   label      3,000 reviews (500 per category x tier, in proportion within each) -> label, answer Q1 (plan 6.2)
+#              -> find the complaint types; later also labeled, only as extra training data for the Spark classifier
+#   label      3,000 reviews (500 per category x tier, in proportion within each) -> label, answer Q1
 # The tags are found on one set and measured on another, so the shares in Q1 are not tuned to the data they report.
 #
-# Reads   gold/product_stats, silver/reviews
-# Writes  gold/label_sample   JSONL, one line = one review (small: a few MB)
+# Reads   gold/product_stats, silver/reviews, silver/products
+# Writes  gold/label_sample   JSONL, one line = one review (small: a few MB), with the product's name so the labeler
+#                             knows what "it" is (title = the review's title, product_title = the product's)
 import argparse
 
 from pyspark.sql import SparkSession, Window, functions as F
@@ -20,6 +21,7 @@ p.add_argument("--n-label", type=int, default=500)       # per category x tier
 p.add_argument("--per-product", type=int, default=3)     # max reviews from one product, over both samples
 p.add_argument("--min-chars", type=int, default=20)      # shorter text has nothing to label ("Bad", "")
 p.add_argument("--max-chars", type=int, default=2000)    # cut very long reviews to cap DeepSeek cost
+p.add_argument("--max-title-chars", type=int, default=200)  # product titles are often keyword-stuffed; the start says what it is
 p.add_argument("--seed", type=int, default=32030)
 a = p.parse_args()
 
@@ -61,11 +63,20 @@ cols = [F.col("review_id").cast("string").alias("review_id"),   # as text: JSON 
         "split", "category", "subcat", "tier_group", "tier", "parent_asin", "rating", "year_month",
         "helpful_vote", "title", F.substring("text", 1, a.max_chars).alias("text")]
 sample = disc.select(*cols).unionByName(label.select(*cols))
+
+# Product name and the last two levels of its category path ("Eyes > Eyeshadow"). Joined after sampling, so the
+# sample itself does not change and Spark only looks up ~5,500 rows. Left join: no review is lost.
+products = (spark.read.parquet(f"{a.bucket}/silver/products")
+            .select("category", "parent_asin",
+                    F.substring("title", 1, a.max_title_chars).alias("product_title"),
+                    F.concat_ws(" > ", F.expr("slice(categories, greatest(size(categories) - 1, 1), 2)")).alias("product_path")))
+sample = sample.join(products, ["category", "parent_asin"], "left")
 sample.coalesce(1).write.mode("overwrite").json(f"{a.bucket}/gold/label_sample")
 
 s = spark.read.json(f"{a.bucket}/gold/label_sample")
 s.groupBy("split", "category", "tier").count().orderBy("split", "category", "tier").show(20, truncate=False)
 print("distinct review_id:", s.select("review_id").distinct().count(), "of", s.count())
+print("rows without a product title:", s.filter(F.col("product_title").isNull() | (F.col("product_title") == "")).count())
 # smallest tier_groups in discovery: each should have >= min-per-group (fewer only if the group has fewer reviews)
 s.filter("split = 'discovery'").groupBy("category", "tier_group").count().orderBy("count").show(8, truncate=False)
 spark.stop()
