@@ -6,12 +6,15 @@
 # The prompt is built from three files: label_reviews.txt (shared types and rules, identical for both categories)
 # + tags_<category>.txt (that category's own types) + an output example made from the tag list below.
 #
-# Reads   data/label_sample.jsonl, labeling/prompts/label_reviews.txt + tags_<category>.txt, DEEPSEEK_API_KEY from .env
+# Reads   data/label_sample.jsonl (--extra: data/label_extra.jsonl), labeling/prompts/label_reviews.txt + tags_<category>.txt,
+#         DEEPSEEK_API_KEY from .env
 # Writes  data/labels_<category>.jsonl      one line = one review: tags {type: quote or null}, dropped quotes, tokens
 #         data/labels_dev_<category>.jsonl  --dev N: N discovery reviews to tune the prompt on (rewritten every run)
+#         data/labels_extra_<category>.jsonl  --extra: more training data for the classifier (build_label_extra.py)
 #
 #   python labeling/label_reviews.py --category beauty --dev 30   # tune the prompt
 #   python labeling/label_reviews.py --category beauty            # all reviews of the category, cached by review_id
+#   python labeling/label_reviews.py --category beauty --extra    # the extra training reviews, same prompt
 import argparse
 import html
 import json
@@ -34,6 +37,7 @@ ONLY = {"beauty": ["skin_hair_damage", "bad_texture"],
 p = argparse.ArgumentParser()
 p.add_argument("--category", required=True, choices=CATS)
 p.add_argument("--dev", type=int, default=0)       # >0: only N random discovery reviews, to a separate file, no cache
+p.add_argument("--extra", action="store_true")     # label data/label_extra.jsonl instead (training data only)
 p.add_argument("--workers", type=int, default=16)
 p.add_argument("--seed", type=int, default=32030)
 # USD per 1M tokens. Check https://api-docs.deepseek.com/quick_start/pricing before a full run.
@@ -54,13 +58,14 @@ assert not missing, f"tags without a definition in the prompt: {missing}"
 load_dotenv(ROOT / ".env")
 client = OpenAI(api_key=os.environ["DEEPSEEK_API_KEY"], base_url="https://api.deepseek.com", max_retries=5, timeout=60)
 
-reviews = [r for r in map(json.loads, open(ROOT / "data/label_sample.jsonl")) if r["category"] == CAT]
+src = "label_extra" if a.extra else "label_sample"
+reviews = [r for r in map(json.loads, open(ROOT / f"data/{src}.jsonl")) if r["category"] == CAT]
 if a.dev:
     reviews = random.Random(a.seed).sample([r for r in reviews if r["split"] == "discovery"], a.dev)
     out = ROOT / f"data/labels_dev_{a.category}.jsonl"
     out.unlink(missing_ok=True)
 else:
-    out = ROOT / f"data/labels_{a.category}.jsonl"
+    out = ROOT / f"data/labels{'_extra' if a.extra else ''}_{a.category}.jsonl"
 done = {json.loads(line)["review_id"] for line in open(out)} if out.exists() else set()
 todo = [r for r in reviews if r["review_id"] not in done]
 print(f"{CAT}: {len(reviews)} reviews, {len(done)} already cached, {len(todo)} to send, {len(TAGS)} types")
