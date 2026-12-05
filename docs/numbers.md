@@ -103,3 +103,213 @@ to match exactly.
 The ranking is nearly the same: not_effective leads in both categories (about 4 in 10 low-star reviews), and
 container_leak is the rarest. Most tags differ by ≤ 0.02. The largest gaps are Beauty not_effective (+0.05),
 cheap_material (+0.03) and poor_durability (−0.03), and Health poor_fit (+0.03).
+
+## q01: low-star rate per product tier (`queries/duckdb/q01_tier_low_star_rate.sql`)
+
+**Answers:** how much more often bad-tier products get 1–2 star reviews than good-tier ones (background for Q1).
+
+**Query:** low-star rate per category × tier, computed in DuckDB and checked against Spark.
+
+Computed twice: DuckDB from `gold/product_month`, Spark from `silver/reviews`. The difference is 0 in every row.
+
+| Category | Tier | Reviews | Low-star | Low-star rate |
+|---|---|---|---|---|
+| Beauty | good | 5,142,445 | 404,957 | 7.9% |
+| Beauty | mid | 5,696,453 | 877,444 | 15.4% |
+| Beauty | bad | 4,694,278 | 1,334,839 | 28.4% |
+| Health | good | 6,144,285 | 404,899 | 6.6% |
+| Health | mid | 6,890,810 | 941,835 | 13.7% |
+| Health | bad | 5,377,576 | 1,416,316 | 26.3% |
+
+## q02: complaints the bad tier has more of (`queries/duckdb/q02_tag_excess_by_tier.sql`)
+
+**Answers:** Q1, which complaints bad-tier products have more of than good-tier products.
+
+**Query:** for each complaint tag, low-star reviews with the tag per 100 reviews, bad tier vs good tier.
+
+Per 100 reviews of any rating: low-star reviews with the tag. Excess = bad − good. Adjusted = excess × precision / recall.
+Share = share of the tier's low-star reviews with the tag.
+
+| Category | Tag | Good | Bad | Excess | Adjusted | Share good → bad | F1 |
+|---|---|---|---|---|---|---|---|
+| Beauty | not_effective | 3.36 | 14.86 | **11.50** | 9.28 | 0.43 → 0.52 | 0.77 |
+| Beauty | hard_to_use | 0.81 | 3.79 | 2.98 | 2.30 | 0.10 → 0.13 | 0.54 |
+| Beauty | bad_texture | 1.08 | 4.01 | 2.93 | 2.67 | 0.14 → 0.14 | 0.53 |
+| Beauty | listing_mismatch | 1.29 | 3.79 | 2.50 | 2.68 | 0.16 → 0.13 | 0.62 |
+| Beauty | skin_hair_damage | 0.91 | 3.17 | 2.25 | 1.77 | 0.12 → 0.11 | 0.58 |
+| Beauty | poor_durability | 0.56 | 2.60 | 2.04 | 2.48 | 0.07 → 0.09 | 0.63 |
+| Beauty | cheap_material | 0.76 | 2.75 | 1.99 | 1.63 | 0.10 → 0.10 | 0.63 |
+| Beauty | shipping_problem | 1.04 | 2.87 | 1.83 | 1.71 | 0.13 → 0.10 | 0.75 |
+| Beauty | bad_smell | 1.00 | 2.57 | 1.57 | 1.40 | 0.13 → 0.09 | 0.83 |
+| Beauty | poor_value_price | 0.45 | 1.66 | 1.21 | 0.96 | 0.06 → 0.06 | 0.47 |
+| Beauty | return_problem | 0.37 | 1.53 | 1.16 | 0.84 | 0.05 → 0.05 | 0.52 |
+| Beauty | container_leak | 0.13 | 0.51 | 0.38 | 0.68 | 0.02 → 0.02 | 0.29 |
+| Health | not_effective | 2.27 | 10.94 | **8.68** | 9.66 | 0.34 → 0.42 | 0.69 |
+| Health | poor_durability | 0.63 | 3.42 | 2.79 | 3.17 | 0.10 → 0.13 | 0.71 |
+| Health | hard_to_use | 0.73 | 3.02 | 2.29 | 2.04 | 0.11 → 0.12 | 0.53 |
+| Health | cheap_material | 0.49 | 2.45 | 1.96 | 1.38 | 0.07 → 0.09 | 0.65 |
+| Health | shipping_problem | 0.75 | 2.52 | 1.77 | 1.46 | 0.11 → 0.10 | 0.72 |
+| Health | poor_fit | 0.64 | 2.36 | 1.72 | 0.94 | 0.10 → 0.09 | 0.56 |
+| Health | listing_mismatch | 0.80 | 2.51 | 1.70 | 1.27 | 0.12 → 0.10 | 0.44 |
+| Health | bad_taste | 0.31 | 1.92 | 1.61 | 1.37 | 0.05 → 0.07 | 0.81 |
+| Health | bad_smell | 0.34 | 1.70 | 1.35 | 1.19 | 0.05 → 0.06 | 0.80 |
+| Health | return_problem | 0.35 | 1.47 | 1.12 | 1.33 | 0.05 → 0.06 | 0.57 |
+| Health | side_effect | 0.55 | 1.51 | 0.95 | 1.13 | 0.08 → 0.06 | 0.74 |
+| Health | poor_value_price | 0.28 | 1.05 | 0.77 | 0.77 | 0.04 → 0.04 | 0.56 |
+| Health | container_leak | 0.18 | 0.66 | 0.48 | 0.66 | 0.03 → 0.03 | 0.63 |
+| Health | inaccurate_reading | 0.16 | 0.50 | 0.34 | 0.34 | 0.02 → 0.02 | 1.00 |
+
+Low-star reviews per tier match q01 exactly. One review can have several tags, so the excesses add up to more than
+the gap in low-star rate.
+
+## q03: product attributes and low-star rate (`queries/duckdb/q03_attribute_low_star_rate.sql`)
+
+**Answers:** Q2, which product attributes go with a high low-star rate.
+
+**Query:** for each item form, scent and price band, the share of its products in the bad tier.
+
+Products with ≥ 100 reviews (Beauty 38,322, Health 39,082). Bad share = share of the products in the bad tier
+(1/3 is normal). Groups with < 50 products dropped. Missing attribute: item form 50–64%, scent 74–89%, price ~25%.
+
+| Category | Attribute | Highest bad share | Lowest bad share |
+|---|---|---|---|
+| Beauty | item form | clip 0.69 (67), strip 0.61 (76), aerosol 0.52 (163), wax 0.50 (148) | scrunchie 0.15 (123), wand 0.15 (395), oil 0.21 (917) |
+| Beauty | price | < $10 0.37 (8,362) | $20–40 0.30 (6,842) |
+| Beauty | scent | rose 0.41 (116) | argan oil 0.17 (86), original 0.18 (142) |
+| Health | item form | chewable 0.57 (92), gummy 0.48 (588) | softgel 0.23 (639), paste 0.25 (357) |
+| Health | price | < $10 0.36 (5,734) | $10–20 0.32 (10,946) |
+| Health | scent | aromatherapy 0.65 (55) | original 0.19 (109) |
+
+(n) = products. Missing values ("unknown") have bad share 0.33–0.34.
+
+## q04: products far worse than their subcategory (`queries/duckdb/q04_product_vs_subcategory.sql`)
+
+**Answers:** Q1 at product level, which popular products are much worse than others of the same kind, and why.
+
+**Query:** each product's low-star rate vs its subcategory average; the 10 largest gaps per category (≥ 1,000
+reviews, subcategory ≥ 30 products), with the most common complaint in the product's low-star reviews.
+
+| Category | Product | Reviews | Low-star rate | Subcategory | Top complaint (share) |
+|---|---|---|---|---|---|
+| Beauty | Hair extension tape tabs | 1,074 | 0.757 | Hair Care 0.181 | not_effective (0.90) |
+| Beauty | Hismile v34 teeth colour corrector | 2,022 | 0.684 | Hair Care 0.181 | not_effective (0.73) |
+| Beauty | 1000 mini rubber bands | 2,842 | 0.669 | Hair Care 0.181 | poor_durability (0.90) |
+| Beauty | Roto Clipper electric nail trimmer | 1,218 | 0.677 | Foot, Hand & Nail 0.205 | not_effective (0.83) |
+| Beauty | Manscaped nose and ear trimmer | 2,653 | 0.603 | Shave & Hair Removal 0.174 | not_effective (0.93) |
+| Beauty | Nair wax strips | 1,186 | 0.580 | Shave & Hair Removal 0.174 | not_effective (0.87) |
+| Beauty | CeraVe mineral sunscreen SPF 50 | 1,591 | 0.547 | Skin Care 0.145 | bad_texture (0.79) |
+| Beauty | Sleep Styler heatless curler | 1,305 | 0.553 | Hair Care 0.181 | not_effective (0.88) |
+| Beauty | Facial cleansing spin brush | 1,012 | 0.514 | Tools & Accessories 0.156 | poor_durability (0.63) |
+| Beauty | TOUCHBeauty heated eyelash curler | 1,239 | 0.513 | Tools & Accessories 0.156 | not_effective (0.85) |
+| Health | Washing machine lint catchers | 2,160 | 0.806 | Household Supplies 0.169 | not_effective (0.96) |
+| Health | Plastic cutlery, 300 count | 1,894 | 0.665 | Household Supplies 0.169 | cheap_material (0.79) |
+| Health | Reli. 39 gallon trash bags | 1,132 | 0.645 | Household Supplies 0.169 | listing_mismatch (0.97) |
+| Health | Nitrile disposable gloves | 2,964 | 0.627 | Household Supplies 0.169 | cheap_material (0.74) |
+| Health | Adjustable focus glasses | 1,116 | 0.592 | Vision 0.159 | not_effective (0.76) |
+| Health | Vital Proteins collagen creamer | 1,811 | 0.547 | Vitamins & Supplements 0.131 | bad_taste (0.87) |
+| Health | Toothpaste tube squeezer | 1,249 | 0.584 | Medical Supplies 0.174 | not_effective (0.64) |
+| Health | DII scrubber dishcloths | 1,325 | 0.573 | Household Supplies 0.169 | cheap_material (0.38) |
+| Health | FurZapper pet hair remover | 8,010 | 0.565 | Household Supplies 0.169 | not_effective (1.00) |
+| Health | Colgate Optic White overnight whitening | 2,805 | 0.539 | Oral Care 0.167 | not_effective (0.95) |
+
+All 20 are in the top 2% of their subcategory. The window average matches a GROUP BY average for all 111
+subcategories. The Hismile teeth product is listed under Hair Care in Amazon's own categories.
+
+## q05: worst brand per subcategory (`queries/duckdb/q05_worst_brand_per_subcategory.sql`)
+
+**Answers:** Q2 for brand, which brand in each subcategory has the highest low-star rate, and what its reviews
+complain about.
+
+**Query:** brands with ≥ 3 products and ≥ 1,000 reviews in a subcategory, ranked within subcategories that have
+≥ 10 such brands; the worst brand's low-star rate vs the subcategory, and its most common complaint.
+
+| Category | Subcategory (brands) | Worst brand | Products | Reviews | Low-star rate | Subcategory | Times | Top complaint (share) |
+|---|---|---|---|---|---|---|---|---|
+| Beauty | Skin Care (649) | Mabox | 44 | 2,070 | 0.486 | 0.140 | 3.5 | not_effective (0.84) |
+| Beauty | Makeup (303) | City Beauty | 5 | 1,114 | 0.589 | 0.195 | 3.0 | not_effective (0.70) |
+| Beauty | Shave & Hair Removal (248) | INVODA | 29 | 1,078 | 0.506 | 0.174 | 2.9 | not_effective (0.75) |
+| Beauty | Foot, Hand & Nail Care (454) | Augoog | 65 | 1,337 | 0.576 | 0.199 | 2.9 | not_effective (0.99) |
+| Beauty | Tools & Accessories (420) | ZMBeautk | 38 | 1,268 | 0.457 | 0.155 | 2.9 | not_effective (0.87) |
+| Beauty | Hair Care (924) | TecUnite | 35 | 2,407 | 0.502 | 0.179 | 2.8 | not_effective (0.73) |
+| Beauty | Personal Care (181) | JASON | 34 | 2,071 | 0.492 | 0.189 | 2.6 | not_effective (0.55) |
+| Beauty | Fragrance (194) | NovoGlow | 122 | 2,486 | 0.381 | 0.155 | 2.5 | bad_smell (0.77) |
+| Beauty | Salon & Spa Equipment (20) | Artist hand | 112 | 1,463 | 0.346 | 0.174 | 2.0 | not_effective (0.44) |
+| Beauty | Men's Grooming (26) | Remington | 18 | 3,119 | 0.338 | 0.174 | 1.9 | not_effective (0.66) |
+| Beauty | Salon & Spa (34) | Celeb Luxury | 6 | 4,246 | 0.298 | 0.187 | 1.6 | not_effective (0.88) |
+| Health | Household Supplies (777) | HESTYA | 12 | 2,508 | 0.790 | 0.166 | 4.8 | not_effective (0.95) |
+| Health | Vitamins, Minerals & Supplements (570) | IDEAL PERFORMANCE | 173 | 1,133 | 0.582 | 0.124 | 4.7 | not_effective (0.66) |
+| Health | Oral Care (200) | Instant Smile | 32 | 1,441 | 0.581 | 0.163 | 3.6 | poor_fit (0.54) |
+| Health | Vision (150) | As Seen On TV | 8 | 1,550 | 0.512 | 0.152 | 3.4 | not_effective (0.72) |
+| Health | Health Care (840) | KBAYBO | 41 | 1,254 | 0.534 | 0.162 | 3.3 | poor_durability (0.52) |
+| Health | Stationery & Gift Wrapping (69) | WILLBOND | 146 | 1,655 | 0.361 | 0.113 | 3.2 | shipping_problem (0.38) |
+| Health | Wellness & Relaxation (131) | Conair | 52 | 1,514 | 0.436 | 0.143 | 3.0 | not_effective (0.75) |
+| Health | Mobility & Daily Living Aids (36) | Fanwer | 8 | 2,922 | 0.403 | 0.136 | 3.0 | not_effective (0.74) |
+| Health | Medical Supplies & Equipment (415) | 1st Choice | 4 | 1,817 | 0.480 | 0.163 | 2.9 | not_effective (0.61) |
+| Health | Diet & Sports Nutrition (198) | Detoxify | 19 | 1,497 | 0.470 | 0.174 | 2.7 | not_effective (0.90) |
+| Health | Bathroom Safety, Aids & Accessories (22) | Zhuoyue | 4 | 1,163 | 0.262 | 0.118 | 2.2 | poor_durability (0.56) |
+| Health | Mobility Aids & Equipment (18) | DMI | 70 | 6,369 | 0.219 | 0.152 | 1.4 | not_effective (0.29) |
+
+Each brand's low-star count in `product_stats` equals its tagged reviews in `review_tags`.
+
+## q06: early-warning backtest (`queries/duckdb/q06_early_warning_backtest.sql`)
+
+**Answers:** Q3, whether a rise in a product's low-star rate warns early that the product is getting worse.
+
+**Query:** alert when the last 6 months' low-star rate is ≥ threshold above the 6 months before (both ≥ 30 reviews).
+Hit = the next 6 months are still ≥ 5 points above the earlier window. Base rate = same outcome without an alert.
+Products with ≥ 100 reviews; 4.6M product-months, 77,404 products.
+
+| Category | Threshold | Alerts | Products | Hit rate | Base rate | Lift |
+|---|---|---|---|---|---|---|
+| Beauty | 5 pts | 34,545 | 13,940 | 0.571 | 0.226 | 2.5 |
+| Beauty | 10 pts | 16,903 | 9,715 | 0.703 | 0.278 | 2.5 |
+| Beauty | 15 pts | 7,066 | 5,282 | 0.789 | 0.304 | 2.6 |
+| Health | 5 pts | 35,525 | 14,485 | 0.569 | 0.221 | 2.6 |
+| Health | 10 pts | 16,630 | 9,737 | 0.696 | 0.271 | 2.6 |
+| Health | 15 pts | 6,971 | 5,220 | 0.787 | 0.294 | 2.7 |
+
+Window sums checked on 200 random product-months against plain date filters: 200/200 equal.
+
+## q07: keyword search vs DeepSeek labels (`queries/mongo/q07_keyword_share_by_tier.js`)
+
+**Answers:** Q1 the cheap way, whether plain keyword search finds the same complaints as DeepSeek.
+
+**Query:** Atlas Search over the text of the low-star reviews in Atlas (10 most helpful per product × rating);
+share of them with the tag's keywords, per tier. DeepSeek = q08 on its own 500 reviews per category × tier.
+
+| Tag | Category | Keywords good / bad | DeepSeek good / bad |
+|---|---|---|---|
+| bad_smell | Beauty | 0.136 / 0.123 | 0.158 / 0.114 |
+| bad_smell | Health | 0.072 / 0.068 | 0.056 / 0.074 |
+| container_leak | Beauty | 0.024 / 0.026 | 0.034 / 0.024 |
+| container_leak | Health | 0.029 / 0.031 | 0.034 / 0.034 |
+| shipping_problem | Beauty | 0.095 / 0.081 | 0.100 / 0.094 |
+| shipping_problem | Health | 0.089 / 0.078 | 0.100 / 0.082 |
+| skin_hair_damage | Beauty | 0.051 / 0.061 | 0.120 / 0.100 |
+| bad_taste | Health | 0.074 / 0.081 | 0.050 / 0.106 |
+
+Keywords: smell, odor, stink, stench · leak, spill · shipping, delivery, package, arrived · rash, burn, itch,
+breakout, irritation, allergic, hives · taste, aftertaste, flavor. Denominators: 21,132–32,819 low-star reviews
+per cell.
+
+## q08 / q09: ask it twice, DeepSeek tag share per tier (`queries/mongo/q08_tag_share_by_tier.js`, `queries/duckdb/q09_tag_share_by_tier.sql`)
+
+**Answers:** whether the tag shares behind Q1 come out the same from two systems.
+
+**Query:** share of the label sample's low-star reviews (500 per category × tier) with each tag. q08: MQL on Atlas
+`review_labels`. q09: DuckDB on the raw label files in GCS.
+
+**Result:** 28 rows (tags + "other") × 3 tiers, **0 differences**.
+
+| Category | Tag | Good | Mid | Bad | Bad − good |
+|---|---|---|---|---|---|
+| Beauty | not_effective | 0.388 | 0.398 | 0.478 | **+0.090** |
+| Beauty | hard_to_use | 0.096 | 0.092 | 0.142 | +0.046 |
+| Beauty | cheap_material | 0.054 | 0.062 | 0.086 | +0.032 |
+| Beauty | listing_mismatch | 0.174 | 0.162 | 0.116 | −0.058 |
+| Beauty | bad_smell | 0.158 | 0.148 | 0.114 | −0.044 |
+| Health | bad_taste | 0.050 | 0.068 | 0.106 | **+0.056** |
+| Health | not_effective | 0.348 | 0.344 | 0.386 | +0.038 |
+| Health | side_effect | 0.096 | 0.090 | 0.068 | −0.028 |
+
+Only the largest gaps shown; all rows are in the query output.
