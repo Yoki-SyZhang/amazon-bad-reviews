@@ -1,4 +1,4 @@
-# ⑤ 6.4 model choice, run locally: which cheap classifier copies DeepSeek's tags best?
+# ⑤ AI step, distillation model choice, run locally: which cheap classifier copies DeepSeek's tags best?
 #
 # The first Spark run (hashed words + word pairs, 500k features) memorized rare phrases: it almost never said "yes"
 # on new reviews (recall 0.05-0.3). Training data is only 5,461 reviews, so settings are compared here in seconds

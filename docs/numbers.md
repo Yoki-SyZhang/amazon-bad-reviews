@@ -3,7 +3,7 @@
 Results worth quoting in the README and slides, one section per pipeline step. Each number says which script or
 output it comes from.
 
-## ⑤ 6.4 Distillation: how well the Spark model copies DeepSeek's tags
+## Distillation: how well the Spark model copies DeepSeek's tags
 
 Script: `spark/distill_tags.py`. Settings (penalty C, yes/no threshold per tag) were chosen by 5-fold
 cross-validation in `labeling/compare_classifiers.py`.

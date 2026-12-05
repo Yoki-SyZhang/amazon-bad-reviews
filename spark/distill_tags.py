@@ -1,7 +1,7 @@
 # ⑤ AI step, distillation: teach a cheap Spark ML model the DeepSeek labels, then tag every low-star review.
 #
 # DeepSeek labeled 10,461 reviews; all ~9M low-star reviews would cost too much and take too long. For each category
-# and each tag a logistic regression learns "does this review make this complaint?" (decisions #22, #23).
+# and each tag a logistic regression learns "does this review make this complaint?".
 #   Input text  product title + review title + review text: what DeepSeek saw (cut to the same lengths)
 #   Features    TF-IDF of words that appear in >= 3 training reviews (a few thousand), each review scaled to length 1
 #   Classifier  positives weighted up to balance the classes; penalty and yes/no threshold per tag were chosen by

@@ -1,4 +1,5 @@
-# ⑤ 6.4: pick extra low-star reviews for DeepSeek to label, as more TRAINING data for the classifier (never for testing).
+# ⑤ AI step, distillation: pick extra low-star reviews for DeepSeek to label, as more TRAINING data for the
+# classifier (never for testing).
 #
 # The classifiers miss rare complaints (container_leak, poor_value_price, ...): the train set has only a few dozen
 # examples of each, so they learn one wording ("leak") and miss the others ("half empty", "spilled"). More examples
