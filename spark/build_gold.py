@@ -6,6 +6,7 @@
 #         gold/product_month    one row = qualified product x month (for Q3)
 #         gold/eda_rating       one row = category x star rating
 #         gold/eda_yearly       one row = category x year
+#         gold/category_month   one row = category x month, all products (dashboard overview)
 #         gold/_run_summary     one row = category: data-quality numbers
 #         gold/_checks          totals that must agree, plus ask-it-twice side A
 import argparse
@@ -35,6 +36,10 @@ low = (F.col("rating") <= 2).cast("int")                   # low-star = 1 or 2 s
 out(rv.groupBy("category", "rating").count().coalesce(1), "eda_rating")
 out(rv.groupBy("category", F.year("ts").alias("year"))
       .agg(F.count("*").alias("n_reviews"), F.sum(low).alias("n_low")).coalesce(1), "eda_yearly")
+# category_month: every product (product_month below keeps only products with enough reviews)
+out(rv.groupBy("category", "year_month")
+      .agg(F.count("*").alias("n_reviews"), F.sum(low).alias("n_low")).coalesce(1), "category_month")
+cm = spark.read.parquet(f"{a.bucket}/gold/category_month")
 log("eda tables written")
 
 # ---- product_stats: one row per product
@@ -90,6 +95,7 @@ out(summary.coalesce(1), "_run_summary")
 # ---- checks: totals that must agree; ask-it-twice side A (side B is the same number from product_month in DuckDB)
 n = lambda df, expr: df.agg(expr).first()[0]
 checks = [("sum product_stats.n_reviews = silver rows", n(ps, F.sum("n_reviews")), rv.count()),
+          ("sum category_month.n_reviews = silver rows", n(cm, F.sum("n_reviews")), rv.count()),
           ("sum product_month.n_reviews = reviews of qualified products",
            n(pm, F.sum("n_reviews")), n(ps.filter("qualified"), F.sum("n_reviews"))),
           ("every qualified product has a tier", n(ps.filter("qualified and tier is not null"), F.count("*")),
