@@ -313,3 +313,18 @@ per cell.
 | Health | side_effect | 0.096 | 0.090 | 0.068 | −0.028 |
 
 Only the largest gaps shown; all rows are in the query output.
+
+## Tag summaries in Atlas (`mongo/load_tag_summaries.py`)
+
+**Answers:** what the Chat tab can look up about complaints, since it sees only Atlas (`docs/chat_tab_data.md`).
+
+**Query:** DuckDB sums `gold/review_tags` per product, brand and month; loaded into four collections.
+
+| Collection | Documents | Low-star reviews covered |
+|---|---|---|
+| product_tags (products ≥ 100 reviews) | 77,287 | 67.4% |
+| brand_tags (brands ≥ 500 reviews per category) | 12,454 | 78.7% |
+| month_category_tags (category × month) | 530 | 100% (7,986,988) |
+| tag_info (F1 and how to use each tag) | 26 | – |
+
+Atlas after loading: 311 MB data + 44 MB indexes of the 512 MB free tier.
