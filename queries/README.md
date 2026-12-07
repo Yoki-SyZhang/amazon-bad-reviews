@@ -7,6 +7,8 @@ copied anywhere else. Each file starts with what it answers, the techniques it u
 ```bash
 python queries/run_duckdb.py q02     # DuckDB on the Parquet files in GCS (read in place, nothing downloaded)
 python queries/run_mongo.py q07      # MongoDB Atlas, as the read-only user
+python queries/run_duckdb.py q18 --param category=Beauty_and_Personal_Care --param asin=B0C6B6KRJC   # one product
+python queries/run_mongo.py q20 --param asin=B000BBF4KO
 ```
 
 DuckDB reads `gs://` with your own Google login: run `gcloud auth application-default login` once. `GCS_BUCKET`,
@@ -31,6 +33,10 @@ DuckDB reads `gs://` with your own Google login: run `gcloud auth application-de
 | q15 | `duckdb/q15_tab2_alert_products.sql` | Dashboard complaints page: the 10 products in alert with the largest rise in low-star reviews (rise × reviews) per category and month; per product and month their reviews, low-star reviews, 6-month rate and complaint counts, so the page adds up any window | two RANGE windows, QUALIFY row_number(), semi-join (IN), COLUMNS sum | ranked rows per month = min(10, q12 products in alert): 2,195 category-months, 0 differences; tagged reviews = low-star reviews in all 20,639 Beauty / Health product-months | 40.8 s |
 | q16 | `duckdb/q16_tab2_subcategory_month.sql` | Dashboard complaints page: reviews and low-star reviews per subcategory group (the tier groups) and month | join on the product table, CASE to name the pooled group, window sum for the check | reviews over the groups = `product_month` per category × month (`diff` = 0) | 9.3 s |
 | q17 | `duckdb/q17_tab2_brand_window.sql` | Dashboard complaints page: the 10 brands with the highest low-star rate per category, month and window (1 or 6 months), change vs the same window 6 months earlier, complaint counts in the window | range join of each month with the months before it, FILTER for two windows in one pass, QUALIFY row_number(), second range join + COLUMNS sum for complaints | tagged low-star reviews in the window = `product_month` (`diff_low` = 0 in all 5,589 Beauty / Health rows with low-star reviews); SUPRUS 1 month checked by hand (2022-09 0.300 → 2023-03 0.558) | 27.7 s |
+| q18 | `duckdb/q18_tab3_product_month.sql` | Dashboard product page: one product (inputs `category`, `asin`), every month from its first review: reviews, low-star rate, 6-month rate, alert, complaint counts | `generate_series` for months without reviews, two ROWS windows, COLUMNS sum, query inputs | 6-month rate and reviews = q15 in all 16 months of B0C6B6KRJC; months add up to `product_stats` (3,158 / 304); tagged reviews = low-star reviews (`diff_low` = 0) | 6.7 s |
+| q19 | `duckdb/q19_tab3_subcategory_complaints.sql` | Dashboard product page: low-star reviews with each complaint per subcategory group and month, to compare a product with its subcategory | join with the product table, CASE for the pooled group, COLUMNS sum | low-star reviews = q16 in all 5,382 Beauty / Health subcategory-months (`diff_low` = 0) | 10.6 s |
+| q20 | `mongo/q20_tab3_product_reviews.js` | Dashboard product page: one product's (input `asin`) most helpful low-star reviews, overall and the top 5 for each complaint | `$match` on the `{parent_asin, rating}` index, `$facet`, `$unwind` + `$group` with `$topN`, `$substrCP` | each review has its complaint in `tags`; top 5 = a plain `find` sorted by helpful votes | 0.1 s |
+| q21 | `duckdb/q21_tab3_product_list.sql` | Dashboard product page: products with ≥ 100 reviews with subcategory group, brand, tier, and whether their reviews are in Atlas (the page lists those and the products in alert) | `read_parquet` over two folders with `union_by_name`, `read_ndjson` of one field, LEFT JOIN as a flag | products per category = `product_month` (0 differences, 378,946 products); all 10,200 sampled products found | 44.9 s |
 
 Times are from a laptop: DuckDB reading GCS over the network, Atlas on the free M0 tier.
 

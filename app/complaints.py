@@ -210,15 +210,22 @@ def complaints(tags, cat, month, w, span):
     right.altair_chart(bars("excess", ".2f", ".0f", "Extra per 100 reviews"), width="stretch")
 
 
-def alert_products(q15, month, w, span):
-    """Lines of the low-star rate of the 10 products in alert with the largest rise in low-star reviews: each point
-    is the rate in that month (1 month) or over the 6 months up to it (6 months), so the table below can be read
-    off the chart. Returns those 10 products in the legend's order."""
+def alert_top(q15, month, w):
+    """The 10 products in alert with the largest rise in low-star reviews in the window, largest first (also used by
+    the product page, so both pages list the same products)."""
     window = [shift(month, k) for k in range(w)]
     ranked = q15[q15.year_month.isin(window) & q15["rank"].notna()]
     top = ranked.loc[ranked.groupby("parent_asin").extra_low.idxmax()]    # each product at its largest month
     top = top.nlargest(10, "extra_low").reset_index(drop=True)
     top["pos"] = range(1, len(top) + 1)
+    return top
+
+
+def alert_products(q15, month, w, span):
+    """Lines of the low-star rate of the 10 products in alert with the largest rise in low-star reviews: each point
+    is the rate in that month (1 month) or over the 6 months up to it (6 months), so the table below can be read
+    off the chart. Returns those 10 products in the legend's order."""
+    top = alert_top(q15, month, w)
     st.subheader(f"Products with the largest rise in low-star reviews (in alert) — {span}" +
                  (" (last 6 months average)" if w == 6 else ""), help=lines(
         "Rise in low-star reviews = (low-star rate over the last 6 months − over the 6 months before) × reviews in "

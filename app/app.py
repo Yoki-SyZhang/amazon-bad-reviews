@@ -8,6 +8,7 @@ import streamlit as st
 
 import complaints
 import overview
+import product
 
 st.set_page_config(page_title="Why bad reviews?", layout="wide")
 
@@ -22,7 +23,7 @@ def later(name):
 
 pages = [st.Page(overview.render, title="Overview", url_path="overview"),
          st.Page(complaints.render, title="Category", url_path="category"),
-         st.Page(later("Product"), title="Product", url_path="product"),
+         st.Page(product.render, title="Product", url_path="product"),
          st.Page(later("Chat"), title="Chat", url_path="chat")]
 page = st.navigation(pages, position="sidebar")
 # One line above the page list. Streamlit puts everything written to the sidebar below the list, so a CSS rule adds it.

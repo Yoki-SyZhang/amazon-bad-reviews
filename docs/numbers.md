@@ -329,6 +329,23 @@ Only the largest gaps shown; all rows are in the query output.
 
 Atlas after loading: 311 MB data + 44 MB indexes of the 512 MB free tier.
 
+## Complaint tags on the sampled reviews (`mongo/add_review_tags.py`)
+
+**Answers:** which complaints each low-star review in Atlas makes, so the product page can show the most helpful
+reviews with one complaint.
+
+**Query:** the ids of Atlas's 1-2 star reviews joined in DuckDB with `gold/review_tags`; a `tags` list `$set` on each.
+
+| | Reviews |
+|---|---|
+| 1-2 star reviews in Atlas | 169,798 |
+| found in gold/review_tags / updated | 169,798 / 169,798 |
+| with no tag (`tags: []`) | 17,548 |
+| not_effective / listing_mismatch / hard_to_use | 70,139 / 27,516 / 23,898 |
+
+Tag counts in Atlas = counts in GCS. One product's top 5 reviews with a tag: 0.05 s, `{parent_asin, rating}` index,
+20 documents examined. Atlas after: 318 MB data + 47 MB indexes.
+
 ## q10: dashboard overview, KPIs per category and month (`queries/duckdb/q10_tab1_category_kpi.sql`)
 
 **Answers:** how big and how bad each of the 10 categories is, and the change vs last month and last year.
@@ -520,3 +537,55 @@ Beauty and 350 Health brands pass the minimum.
 | Health | 6 months | 1 | Apex | 19 | 629 | 0.526 | +10.5 | hard to use 82%, not effective 47%, return problem 20% |
 | Health | 6 months | 3 | ZALIK | 11 | 737 | 0.486 | +21.2 | hard to use 89%, cheap material 30%, poor durability 20% |
 | Health | 6 months | 4 | SUPRUS | 7 | 2,326 | 0.466 | +15.4 | poor durability 73%, not effective 58%, return problem 5% |
+
+## q18: one product month by month (`queries/duckdb/q18_tab3_product_month.sql`)
+
+**Answers:** how one product has done each month, whether it is in alert, and what its low-star reviews complain about.
+
+**Query:** the product's rows of `product_month`, every month from its first review to 2023-09 (0 when no reviews),
+6-month windows with ROWS, its complaints from `gold/review_tags`. Inputs: category and product. 6.7 s (Beauty),
+8.3 s (Electronics).
+
+B0C6B6KRJC (OLOV body hair trimmer, Beauty's first product in alert in 2023-03):
+
+| Month | Reviews | Low-star | Rate | 6-month rate | 6 months before | In alert | Not effective |
+|---|---|---|---|---|---|---|---|
+| 2022-09 | 1,110 | 25 | 0.023 | 0.021 | – | no | 14 |
+| 2022-12 | 135 | 31 | 0.230 | 0.050 | 0.000 | no | 22 |
+| 2023-03 | 112 | 38 | 0.339 | 0.168 | 0.021 | yes | 22 |
+| 2023-06 | 16 | 3 | 0.188 | 0.298 | 0.050 | yes | 3 |
+
+All 16 months match q15; the months add up to the product's 3,158 reviews and 304 low-star reviews.
+
+## q19: complaints per subcategory and month (`queries/duckdb/q19_tab3_subcategory_complaints.sql`)
+
+**Answers:** how often each complaint appears in a subcategory, so one product can be compared with it.
+
+**Query:** `gold/review_tags` joined with the subcategory groups; 5,382 rows (12 Beauty and 16 Health groups × month);
+low-star reviews equal q16 in every row.
+
+Beauty 2023-03, largest groups:
+
+| Subcategory | Low-star reviews | Not effective | Hard to use | Bad smell |
+|---|---|---|---|---|
+| Hair Care | 11,925 | 5,956 | 1,534 | 604 |
+| Foot, Hand & Nail Care | 6,436 | 4,212 | 911 | 137 |
+| Makeup | 6,421 | 3,594 | 570 | 177 |
+
+## q20: one product's most helpful low-star reviews (`queries/mongo/q20_tab3_product_reviews.js`)
+
+**Answers:** what the unhappy customers of one product say, overall and for each complaint.
+
+**Query:** `$match` (product, 1-2 stars) then `$facet`: complaint counts, the 5 most helpful, the 5 most helpful per
+complaint (`$topN`). B000BBF4KO (Andis beard trimmer): 0.1 s; not effective 8, poor durability 8, hard to use 5;
+most helpful votes 34, 29, 24, 18, 15. Products outside the 10,200 sampled return nothing.
+
+## q21: products the product page can show (`queries/duckdb/q21_tab3_product_list.sql`)
+
+**Answers:** which products can be picked, with their subcategory group, brand and tier.
+
+**Query:** `gold/product_stats` of both data locations, products with a tier, flagged when in the review sample.
+378,946 products (Beauty 38,322, Health 39,082); equal to `product_month` in every category. In the sample: 5,100
+Beauty + 5,100 Health. The page lists the sample plus the 10 products in alert, e.g. 395 in Beauty's Shave & Hair
+Removal, 1,071 in Health Care (the largest).
+

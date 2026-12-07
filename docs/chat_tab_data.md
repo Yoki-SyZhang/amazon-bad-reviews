@@ -20,7 +20,7 @@ Beauty_and_Personal_Care and Health_and_Household, reviews up to 2023-09.
 | Collection | One document = | Count | Use it for |
 |---|---|---|---|
 | `products` | a sampled product: title, brand, price band, tier, low-star rate, `details`, `categories` | 10,200 | product facts |
-| `reviews` | a review of those products (10 most helpful per star rating); full-text search on `title`, `text` | 458,464 | finding and quoting real reviews |
+| `reviews` | a review of those products (10 most helpful per star rating); full-text search on `title`, `text`; 1-2 star reviews have `tags` = the complaints the model found (`[]` = none) | 458,464 | finding and quoting real reviews, e.g. low-star reviews with one complaint |
 | `review_labels` | a low-star review with DeepSeek's `tags` and a quote per tag (`evidence`) | 5,461 | **not readable by the Chat tab**: kept for the ask-it-twice check (q08) |
 | `product_tags` | a product with ≥ 100 reviews: subcat, brand, tier, low-star rate, `tags` = {tag: low-star reviews with it} | 77,287 | a product's complaints, worst products |
 | `brand_tags` | a brand with ≥ 500 reviews in a category: products, reviews, low-star rate, `tags` | 12,454 | a brand's complaints, brand vs brand |
