@@ -106,10 +106,10 @@ the LLM labels differ from the model's tags (only the model's tags are used in r
 `streamlit run app/app.py` opens four pages:
 
 - **Overview**: the 10 categories side by side: reviews, low-star rate, tiers, products in alert.
-- **Category**: one category and month: what low-star reviews complain about, which subcategories, products and
-  brands are getting worse.
-- **Product**: one product: its low-star rate against its subcategory, its complaints, and its most helpful
-  low-star reviews by complaint.
+- **Category**: Beauty or Health in one month: what low-star reviews complain about, which subcategories, products
+  and brands are getting worse, and which product attributes go with bad-tier products.
+- **Product**: one product: what it is (brand, price, attributes), its low-star rate against its subcategory, its
+  complaints, and its most helpful low-star reviews by complaint.
 - **Chat**: questions in plain English, answered by DeepSeek through the MongoDB MCP server on a read-only database
   user. Every answer lists the queries it ran.
 
@@ -238,7 +238,7 @@ amazon-bad-reviews/
 │
 ├── ingest/            # ① Hugging Face → GCS
 ├── spark/             # ② Spark jobs on Dataproc: raw → silver → gold, the samples, ⑤ the distillation model
-├── queries/           # ③ ④ ⑥ every query, one per file: q01–q09 answer Q1–Q3, q10–q21 feed the dashboard
+├── queries/           # ③ ④ ⑥ every query, one per file: q01–q09 answer Q1–Q3, q10–q22 feed the dashboard
 │   ├── README.md      #    what each query answers, how it was checked, run time
 │   ├── duckdb/        #    SQL run with DuckDB on the Parquet files in GCS
 │   └── mongo/         #    MQL and Atlas Search pipelines run on MongoDB Atlas
