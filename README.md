@@ -220,8 +220,7 @@ that, clicks are instant.
 
 - **In the pipeline**: DeepSeek extracts complaint phrases, names clusters and labels reviews; the prompts are in
   `labeling/prompts/`. On the chat page DeepSeek writes the queries; its instructions are in `app/chat_prompt.md`.
-  An earlier draft labeled reviews with Claude; DeepSeek was used for the final run because it is cheaper for
-  10,000+ calls and has a JSON output mode.
+  DeepSeek was chosen because it is cheap for 10,000+ calls and has a JSON output mode.
 - **For the code**: the code was written with Claude Code, a coding agent, one script at a time and reviewed by the
   author. [`CLAUDE.md`](CLAUDE.md) holds the rules the agent followed.
 - **Checks on AI output**: quotes verified by code, labels checked by hand, the model scored against the labels,

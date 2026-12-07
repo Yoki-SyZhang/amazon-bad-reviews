@@ -7,7 +7,7 @@
 #   2. KMeans splits this category's vectors into k groups (clusters)
 #   3. DeepSeek reads 10 phrases of each cluster (6 closest to its center + 4 random), names it, and says
 #      whether it is one of the 6 shared tags (same in both categories) or a candidate category-specific tag
-# The clusters are a draft: merging them into tags is done by hand (taxonomy.md).
+# The clusters are a starting point: merging them into tags is done by hand (taxonomy.md).
 #
 # Reads   data/phrases.jsonl, data/label_sample.jsonl (for category and tier), labeling/prompts/name_cluster.txt
 # Writes  data/phrase_vectors.npz            vectors of all distinct phrases (cache: embedding is the slow part)

@@ -7,9 +7,9 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
 
 ### Every file is written and explained one step at a time
 - **Decision**: each script was written as one complete piece, explained before it ran, and its numbers were
-  checked before the next step. Earlier quick drafts were used only as a reference and rewritten, not copied.
-- **Why**: the drafts were written quickly, mostly by an AI agent, so they could not be assumed correct, and the
-  author needs to understand every file.
+  checked before the next step.
+- **Why**: the code was written with an AI agent, so nothing was assumed correct until it was understood and
+  checked, and the author needs to understand every file.
 
 ### Scope: Q1 first, a dashboard of three pages plus Chat
 - **Decision**:
@@ -99,8 +99,7 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
 
 ### DeepSeek for labeling
 - **Decision**: all labeling uses the DeepSeek API (`deepseek-chat`, JSON output mode, temperature 0).
-- **Why**: a low price per token and reliable JSON output, which matter for 10,000+ calls. An earlier draft
-  labeled with Claude.
+- **Why**: a low price per token and reliable JSON output, which matter for 10,000+ calls.
 
 ### Complaint types found in the data, separately per category
 - **Decision**:
