@@ -117,14 +117,15 @@ def render():
             st.markdown(m["content"])
             if m.get("steps"):
                 show_steps(m["steps"])
-    st.caption("Try an example:")                  # right above the input box
-    cols = st.columns(len(EXAMPLES))
-    hits = [q for c, q in zip(cols, EXAMPLES) if c.button(q, width="stretch")]   # draw every button, then look
-    left, right = st.columns([9, 1], vertical_alignment="center")   # in columns, the input box sits here, not pinned
-    typed = left.chat_input("Ask about complaints, products, brands or reviews")
-    if right.button("Clear chat", width="stretch"):
-        chat.clear()
-        st.rerun()
+    with st.bottom:                                # pinned to the bottom of the page, with or without a chat
+        st.caption("Try an example:")              # right above the input box
+        cols = st.columns(len(EXAMPLES))
+        hits = [q for c, q in zip(cols, EXAMPLES) if c.button(q, width="stretch")]   # draw every button, then look
+        left, right = st.columns([9, 1], vertical_alignment="center")
+        typed = left.chat_input("Ask about complaints, products, brands or reviews")
+        if right.button("Clear chat", width="stretch"):
+            chat.clear()
+            st.rerun()
     question = typed or (hits[0] if hits else None)
     if not question:
         return
