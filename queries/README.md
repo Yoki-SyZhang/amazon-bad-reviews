@@ -4,7 +4,7 @@ Every query of the project, one file per query, numbered across both engines, in
 
 - **Analysis (q01–q09)**: answer the three questions of the project and check key numbers two ways ("ask it
   twice"). Their results go in the slides.
-- **Dashboard (q10–q21)**: feed the Streamlit pages; the file name carries the page (`q10_tab1_...`).
+- **Dashboard (q10–q22)**: feed the Streamlit pages; the file name carries the page (`q10_tab1_...`).
 
 Notebooks and the dashboard run these files; the queries are not copied anywhere else. Each file starts with what it
 answers, the techniques it uses and how its result is checked.
@@ -55,6 +55,7 @@ a high low-star rate; Q3 = can a rising low-star rate warn early.
 | q15 | `duckdb/q15_tab2_alert_products.sql` | The 10 products in alert with the largest rise in low-star reviews (rise × reviews) per category and month; per product and month their reviews, low-star reviews, 6-month rate and complaint counts, so the page adds up any window | two RANGE windows, QUALIFY row_number(), semi-join (IN), COLUMNS sum | ranked rows per month = min(10, q12 products in alert): 2,195 category-months, 0 differences; tagged reviews = low-star reviews in all 20,639 Beauty / Health product-months | 40.8 s |
 | q16 | `duckdb/q16_tab2_subcategory_month.sql` | Reviews and low-star reviews per subcategory group (the tier groups) and month | join on the product table, CASE to name the pooled group, window sum for the check | reviews over the groups = `product_month` per category × month (`diff` = 0) | 9.3 s |
 | q17 | `duckdb/q17_tab2_brand_window.sql` | The 10 brands with the highest low-star rate per category, month and window (1 or 6 months), change vs the same window 6 months earlier, complaint counts in the window | range join of each month with the months before it, FILTER for two windows in one pass, QUALIFY row_number(), second range join + COLUMNS sum for complaints | tagged low-star reviews in the window = `product_month` (`diff_low` = 0 in all 5,589 Beauty / Health rows with low-star reviews); SUPRUS 1 month checked by hand (2022-09 0.300 → 2023-03 0.558) | 27.7 s |
+| q22 | `duckdb/q22_tab2_attributes.sql` | For each value of item form, scent, material, skin type and price band: products with a review in the window, their reviews, low-star share and share in the bad tier, per category (Beauty, Health), subcategory group, month and window (1 or 6 months) | range join of each month with the months before it, UNPIVOT, GROUPING SETS + GROUPING(), window sum with FILTER for the share of products with a value, QUALIFY | reviews summed over price band = tiered products in `product_month` (276 windows, 0 differences) | 9.0 s |
 
 The Category page also reads q10 and q12 (key numbers); the Product page also reads q10, q15 and q16.
 
@@ -65,7 +66,7 @@ The Category page also reads q10 and q12 (key numbers); the Product page also re
 | q18 | `duckdb/q18_tab3_product_month.sql` | One product (inputs `category`, `asin`), every month from its first review: reviews, low-star rate, 6-month rate, alert, complaint counts | `generate_series` for months without reviews, two ROWS windows, COLUMNS sum, query inputs | 6-month rate and reviews = q15 in all 16 months of B0C6B6KRJC; months add up to `product_stats` (3,158 / 304); tagged reviews = low-star reviews (`diff_low` = 0) | 6.7 s |
 | q19 | `duckdb/q19_tab3_subcategory_complaints.sql` | Low-star reviews with each complaint per subcategory group and month, to compare a product with its subcategory | join with the product table, CASE for the pooled group, COLUMNS sum | low-star reviews = q16 in all 5,382 Beauty / Health subcategory-months (`diff_low` = 0) | 10.6 s |
 | q20 | `mongo/q20_tab3_product_reviews.js` | One product's (input `asin`) most helpful low-star reviews, overall and the top 5 for each complaint | `$match` on the `{parent_asin, rating}` index, `$facet`, `$unwind` + `$group` with `$topN`, `$substrCP` | each review has its complaint in `tags`; top 5 = a plain `find` sorted by helpful votes | 0.1 s |
-| q21 | `duckdb/q21_tab3_product_list.sql` | Products with ≥ 100 reviews with subcategory group, brand, tier, and whether their reviews are in Atlas (the page lists those and the products in alert) | `read_parquet` over two folders with `union_by_name`, `read_ndjson` of one field, LEFT JOIN as a flag | products per category = `product_month` (0 differences, 378,946 products); all 10,200 sampled products found | 44.9 s |
+| q21 | `duckdb/q21_tab3_product_list.sql` | Beauty and Health products with ≥ 100 reviews: subcategory group, brand, store, tier, price, attributes, first and last review month, and whether their reviews are in Atlas (the page lists those and the products in alert) | `read_ndjson` of one field, LEFT JOIN as a flag | products per category = `product_month` (77,404); all 10,200 sampled products found | 30.9 s |
 
 ### Chat (`app/chat.py`)
 

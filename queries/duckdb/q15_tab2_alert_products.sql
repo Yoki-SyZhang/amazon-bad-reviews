@@ -9,7 +9,7 @@
 -- Rule       The same alert as the overview: the low-star rate over the last 6 months (this month included) is at
 --            least 0.10 above the 6 months before; both windows need >= 30 reviews.
 -- Data       gold/product_month from both data locations (products with >= 100 reviews), gold/product_stats for the
---            name and subcategory, gold/review_tags for the complaints (Beauty and Health only; NULL elsewhere)
+--            name, brand and subcategory, gold/review_tags for the complaints (Beauty and Health only; NULL elsewhere)
 -- Rows       one row = product x month, for every product that is ever in a monthly top 10, from 11 months before
 --            its first ranked month to 5 months after its last: rate_6m at every month draws its line. rank is NULL
 --            in the months the product is not in the top 10. n_1m / low_1m and the complaint columns (one per
@@ -55,7 +55,7 @@ tags AS (                           -- complaints per product x month, only for 
     WHERE parent_asin IN (SELECT parent_asin FROM top)
     GROUP BY ALL
 )
-SELECT r.category, strftime(r.month, '%Y-%m') AS year_month, r.parent_asin, left(s.title, 60) AS title, s.subcat,
+SELECT r.category, strftime(r.month, '%Y-%m') AS year_month, r.parent_asin, left(s.title, 60) AS title, s.brand, s.subcat,
        r.n_1m, r.low_1m, r.n_6m::BIGINT AS n_6m, round(r.rate_before, 4) AS rate_before, round(r.rate_6m, 4) AS rate_6m,
        round(r.rise, 4) AS rise, round(r.extra_low, 1) AS extra_low, t.rank,
        g.* EXCLUDE (category, parent_asin, month)

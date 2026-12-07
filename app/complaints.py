@@ -5,11 +5,13 @@
 #   Subcategories  q16        share of the window's low-star reviews per subcategory (pie), and low-star rate
 #                             of the chosen subcategories over the 6 months up to the month (lines)
 #   Complaints     q14        share of low-star reviews with each complaint; how many more the bad tier has
+#   Brands         q17        the 10 brands with the highest low-star rate in the window
+#   Attributes     q22        each value of one attribute: products, reviews, bad-tier and low-star share in the
+#                             window, sorted by either share
 #   Alerts         q15        the 10 products in alert with the largest rise in low-star reviews: 6-month rate
 #                             lines, then a table of the same products (same order, same colors)
-#   Brands         q17        the 10 brands with the highest low-star rate in the window
 #   Appendix       q14        how the complaints were tagged and how well the model does (not tied to the pickers)
-# Only Beauty and Health have complaint tags; the other 8 categories show the parts that need no tags.
+# Only Beauty and Health can be picked: the complaint tags and the review sample exist only for them.
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -27,6 +29,10 @@ TEN = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa
 PARTLY = {"poor_value_price", "shipping_problem", "return_problem"}   # shared with the seller / carrier, or not the brand's
 NO_CONCLUSION = {("Beauty_and_Personal_Care", "container_leak"), ("Health_and_Household", "inaccurate_reading")}
 FIX = alt.Scale(domain=["Brand can fix", "Partly or not the brand's"], range=["#2b6cb0", "#b8b8b8"])
+ALL = "All subcategories"
+ATTRS = {"item_form": "Item form", "scent": "Scent", "material": "Material", "skin_type": "Skin type",
+         "price_band": "Price band"}                                # q22 attribute -> name on the page
+SORTS = {"bad_share": "bad-tier share", "low_share": "low-star share"}   # q22 column -> name on the page
 
 
 def name(category):
@@ -35,12 +41,11 @@ def name(category):
 
 def render():
     kpi = duck("q10")
-    cats = sorted(kpi.category.unique())
+    cats = sorted(TAGGED)
     months = sorted(kpi.year_month[kpi.year_month >= "2018-01"].unique(), reverse=True)
     title = st.empty()                          # the title spans the page; it is filled in once the pickers are read
     note, c1, c2, c3 = st.columns([5, 3, 1.3, 1.3], vertical_alignment="bottom")   # pickers on the line below
-    cat = c1.selectbox("Category", cats, index=cats.index("Beauty_and_Personal_Care"),
-                       format_func=lambda c: name(c) if c in TAGGED else f"{name(c)} (no complaint tags)")
+    cat = c1.selectbox("Category", cats, format_func=name)
     month = c2.selectbox("Month", months, index=months.index(LATEST),
                          format_func=lambda m: f"{m} (incomplete data)" if m > LATEST else m)
     w = c3.selectbox("Window", [1, 6], format_func=lambda k: "1 month" if k == 1 else "6 months")
@@ -53,15 +58,13 @@ def render():
     key_numbers(kpi[kpi.category == cat], duck("q12").query("category == @cat").set_index("year_month"),
                 month, w, span)
     subcategories(duck("q16").query("category == @cat"), cat, month, w, span)
-    if cat in TAGGED:
-        complaints(duck("q14").query("category == @cat"), cat, month, w, span)
-    else:
-        st.info("Complaint tags exist only for Beauty and Health.")
+    complaints(duck("q14").query("category == @cat"), cat, month, w, span)
+    brands(duck("q17").query("category == @cat and year_month == @month and months == @w"), cat, w, span)
+    attributes(duck("q22").query("category == @cat"), cat, month, w, span)
     q15 = duck("q15").query("category == @cat")
     top = alert_products(q15, month, w, span)
     if not top.empty:
         alert_table(top, q15, month, w, span, cat)
-    brands(duck("q17").query("category == @cat and year_month == @month and months == @w"), cat, w, span)
     appendix(duck("q14"))
 
 
@@ -297,13 +300,56 @@ def alert_table(top, q15, month, w, span, cat):
         "Top 3 complaints: the most common complaints in the product's low-star reviews in the " +
         ("month" if w == 1 else "6 months") + ", with their share of them."))
     t = pd.DataFrame({
-        "Product": top.title, "Subcategory": top.subcat,
+        "Product": top.title, "Brand": top.brand.fillna("–"), "Subcategory": top.subcat,
         col_rate: rate.reindex(p).values, col_pop: (rate.reindex(p) - rate0.reindex(p)).values * 100,
         "Reviews": now.n_1m.reindex(p).values,
         "Top 3 complaints": [top3(now.loc[x, tags], now.loc[x, "low_1m"]) if x in now.index else "–" for x in p]})
     color = lambda v: "" if pd.isna(v) else f"color: {'#d62728' if v > 0 else '#2ca02c'}"   # worse = red
     st.dataframe(t.style.format({col_rate: "{:.1%}", col_pop: "{:+.1f} pp", "Reviews": "{:,.0f}"}, na_rep="–")
                  .map(color, subset=[col_pop]), hide_index=True, width="stretch")
+
+
+def attributes(q22, cat, month, w, span):
+    """Each value of one attribute (columns, worst first) with its products, reviews, low-star and bad-tier share."""
+    subs = [ALL] + sorted(s for s in q22.subcat.unique() if s != ALL)   # from all months: the list stays the same
+    q22 = q22[(q22.year_month == month) & (q22.months == w)]
+    whole = q22[(q22.subcat == ALL) & (q22.filled >= 0.1)]          # attributes filled in for >= 10% of products
+    attrs = [a for a in ATTRS if a in set(whole.attribute)]
+    t1, t2, t3, t4 = st.columns([2.2, 1, 1, 1], vertical_alignment="bottom")
+    t1.subheader(f"Product attributes — {span}", help=lines(
+        "Products with ≥ 100 reviews that have a review in the " + ("month." if w == 1 else "6 months.") +
+        " Reviews and low-star share add up their reviews in that window.",
+        "Each column is one value of the attribute as sellers filled it in. Values with fewer than 30 products and "
+        "products with no value are left out. The attributes offered are those filled in for ≥ 10% of the "
+        "category's products.",
+        "Bad-tier share counts products: of the products with this value, the share in the bad tier (the third with "
+        "the highest low-star rate in their subcategory). Each product counts once, and 33% is normal. The tier comes "
+        "from all of a product's reviews: one month has a median of 4 reviews per product, too few to rank again.",
+        "Low-star share counts reviews: low-star reviews / all reviews of these products together, so a product with "
+        "many reviews weighs more. So it can rank the values differently.",
+        "Sort by either share with the picker on the right; the 30 highest are shown.",
+        "These are associations, not causes: products with one value also differ in other ways."))
+    sub = t2.selectbox("Subcategory", subs, key=f"attr_sub_{cat}", label_visibility="collapsed")
+    attr = t3.selectbox("Attribute", attrs, format_func=ATTRS.get, key=f"attr_{cat}", label_visibility="collapsed")
+    by = t4.selectbox("Sort by", list(SORTS), format_func=lambda k: "Sort by " + SORTS[k], key=f"attr_sort_{cat}",
+                      label_visibility="collapsed")
+    d = q22[(q22.subcat == sub) & (q22.attribute == attr)].sort_values([by, "n_products"], ascending=False)
+    if d.empty:
+        st.info(f"No {ATTRS[attr].lower()} value has 30 or more products with reviews in this subcategory and "
+                f"window.")
+        return
+    top = d.head(30)
+    rows = {"Products": top.n_products, "Reviews": top.n_reviews,
+            "Bad-tier share (products)": top.bad_share, "Low-star share (reviews)": top.low_share}
+    t = pd.DataFrame({k: v.values for k, v in rows.items()}, index=top.value).T     # one column per value
+    fmt = {"Products": "{:,.0f}", "Reviews": "{:,.0f}",
+           "Bad-tier share (products)": "{:.1%}", "Low-star share (reviews)": "{:.1%}"}
+    style = t.style
+    for row, f in fmt.items():                                       # each row has its own number format
+        style = style.format(f, subset=pd.IndexSlice[[row], :])
+    st.dataframe(style, width="stretch")                             # wider than the page: scrolls inside the table
+    st.caption(f"{len(d)} values with ≥ 30 products" + (f", the 30 with the highest {SORTS[by]} shown" if len(d) > 30
+               else "") + f". {1 - d.filled.iloc[0]:.0%} of the products here have no {ATTRS[attr].lower()}.")
 
 
 def brands(q17, cat, w, span):

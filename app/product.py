@@ -2,11 +2,14 @@
 #
 # Pickers: category, subcategory, month, window (1 month, or the 6 months up to the month), then the product: the
 # products in alert in the window (the same 10 as the category page) and the products whose reviews are in Atlas.
+#   Product info  q21              full name, brand, store, subcategory, price, rating, review dates, attributes
 #   Key numbers   q18 + q16 + q21  reviews, low-star rate, its subcategory's rate, tier, alert
 #   Trend         q18 + q16        low-star rate month by month next to the subcategory's, and reviews per month
 #   Complaints    q18 + q19        share of the product's low-star reviews with each complaint, next to its subcategory
 #   Reviews       q20 (Atlas)      the most helpful low-star reviews, overall or for one complaint (the sample only)
-# Only Beauty and Health have complaint tags and review texts; the other categories show the first two rows.
+# Only Beauty and Health can be picked: the complaint tags and review texts exist only for them.
+import html
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -20,12 +23,11 @@ MONTHS = 24                    # months drawn in the trend
 
 def render():
     kpi = duck("q10")
-    cats = sorted(kpi.category.unique())
+    cats = sorted(TAGGED)
     months = sorted(kpi.year_month[kpi.year_month >= "2018-01"].unique(), reverse=True)
     title = st.empty()
     note, c1, c2, c3, c4 = st.columns([2.2, 2.6, 2.6, 1.3, 1.3], vertical_alignment="bottom")
-    cat = c1.selectbox("Category", cats, index=cats.index("Beauty_and_Personal_Care"),
-                       format_func=lambda c: name(c) if c in TAGGED else f"{name(c)} (no complaint tags)")
+    cat = c1.selectbox("Category", cats, format_func=name)
     month = c3.selectbox("Month", months, index=months.index(LATEST),
                          format_func=lambda m: f"{m} (incomplete data)" if m > LATEST else m, key="product_month")
     w = c4.selectbox("Window", [1, 6], format_func=lambda k: "1 month" if k == 1 else "6 months", key="product_window")
@@ -45,8 +47,7 @@ def render():
     head = f"Product — {p.title[:60]} | {month}" + (" | Last 6 months" if w == 6 else "")
     title.title(head)
     note.markdown("Low-star = 1 or 2 stars.")
-    st.markdown(f"**{p.brand or 'No brand'}** · {p.subcat} · ASIN {asin} · {p.n_reviews:,} reviews in all, "
-                f"low-star rate {p.low_star_rate:.1%}")
+    product_card(p, asin)
     if month > LATEST:
         st.warning("Reviews from 2023-04 on were not all collected. Compare these months with care.")
     span = month if w == 1 else f"{shift(month, 5)} to {month}"
@@ -54,12 +55,40 @@ def render():
     q16 = duck("q16").query("category == @cat and subcat == @p.subcat").set_index("year_month")
     key_numbers(q18, q16, p, month, w, span)
     trend(q18, q16, month, w)
-    if cat in TAGGED:
-        complaints(q18, duck("q19").query("category == @cat and subcat == @p.subcat").set_index("year_month"),
-                   cat, month, w, span)
-        reviews(mongo("q20", asin=asin), cat, asin)
-    else:
-        st.info("Complaint tags and review texts exist only for Beauty and Health.")
+    complaints(q18, duck("q19").query("category == @cat and subcat == @p.subcat").set_index("year_month"),
+               cat, month, w, span)
+    reviews(mongo("q20", asin=asin), cat, asin)
+
+
+def product_card(p, asin):
+    """What the product is: full name, brand, store, price, rating, review dates and the seller's attributes."""
+    def item(label, value):
+        return (f'<div><div style="font-size:.8rem;opacity:.65">{label}</div>'
+                f'<div style="font-weight:600">{html.escape(str(value))}</div></div>')
+    facts = [item("Brand", p.brand or "Not given")]
+    if p.store and p.store != p.brand:                          # the seller's store, when it is not the brand
+        facts.append(item("Store", p.store))
+    facts += [item("Subcategory", p.subcat),
+              item("Price", f"${p.price:,.2f}" if pd.notna(p.price) else "Not listed"),
+              item("Average rating", f"{p.avg_rating:.2f} ★ ({p.n_reviews:,} reviews)"),
+              item("Reviewed", f"{p.first_review} to {p.last_review}"),
+              item("ASIN", asin)]
+    attrs = [(name, p[col]) for col, name in [("item_form", "Item form"), ("scent", "Scent"),
+                                              ("material", "Material"), ("skin_type", "Skin type")]
+             if pd.notna(p[col]) and str(p[col]).strip()]
+    tags = "".join(f'<span style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:2px 10px;'
+                   f'font-size:.85rem">{n}: <b>{html.escape(str(v))}</b></span>' for n, v in attrs)
+    st.markdown(
+        f'<div style="border:1px solid rgba(128,128,128,.3);border-radius:8px;padding:12px 16px">'
+        f'<div style="font-size:.8rem;opacity:.65">Product information</div>'
+        f'<div style="font-size:1.15rem;font-weight:600;margin:2px 0 10px">{html.escape(p.title or "")}</div>'
+        f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px {GAP}px">'
+        f'{"".join(facts)}</div>'
+        f'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center">'
+        f'<span style="font-size:.8rem;opacity:.65">Attributes</span>'
+        f'{tags or "<span style=font-size:.85rem>Not filled in by the seller</span>"}</div></div>',
+        unsafe_allow_html=True)
+    st.write("")                                                # a little space before the key numbers
 
 
 def pick_product(products, alert, cat, sub):

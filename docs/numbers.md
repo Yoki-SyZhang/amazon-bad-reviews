@@ -584,10 +584,32 @@ most helpful votes 34, 29, 24, 18, 15. Products outside the 10,200 sampled retur
 
 **Answers:** which products can be picked, with their subcategory group, brand and tier.
 
-**Query:** `gold/product_stats` of both data locations, products with a tier, flagged when in the review sample.
-378,946 products (Beauty 38,322, Health 39,082); equal to `product_month` in every category. In the sample: 5,100
+**Query:** `gold/product_stats` of Beauty and Health, products with a tier, flagged when in the review
+sample; with store, attributes and review dates for the page's product card. 77,404 products (Beauty 38,322, Health
+39,082) in 30.9 s; equal to `product_month`. In the sample: 5,100
 Beauty + 5,100 Health. The page lists the sample plus the 10 products in alert, e.g. 395 in Beauty's Shave & Hair
 Removal, 1,071 in Health Care (the largest).
+
+## q22: product attributes on the category page (`queries/duckdb/q22_tab2_attributes.sql`)
+
+**Answers:** Q2 on the dashboard, which attribute values go with more bad-tier products and low-star reviews, in a
+window (1 or 6 months up to a month).
+
+**Query:** Beauty and Health products with a tier and a review in the window, per category × subcategory group (and
+the whole category) × attribute × value × month (from 2018-01) × window; values with ≥ 30 products. 68,535 rows in
+9.0 s. Reviews summed over price band = tiered products' reviews in `product_month`: 276 windows, 0 differences.
+
+A product gets a median of 4 reviews a month (6% get ≥ 30; 32% in 6 months), so tiers stay the ones from all
+reviews; the window picks the products and adds up their reviews.
+
+| Beauty item form, 2023-03 | Products | Reviews | Bad share | Low-star share |
+|---|---|---|---|---|
+| strip (1 month) | 51 | 814 | 64.7% | 23.2% |
+| clip (1 month) | 50 | 967 | 62.0% | 19.4% |
+| clip (6 months) | 56 | 4,964 | 64.3% | 20.7% |
+| strip (6 months) | 64 | 3,775 | 64.1% | 22.7% |
+
+Share of products (2023-03, 1 month) with an item form: 51%. The page offers an attribute where ≥ 10%.
 
 ## Chat page: demo questions checked (`app/chat.py`)
 
