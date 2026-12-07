@@ -13,3 +13,6 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Office lock files (a deck open in PowerPoint)
+~$*

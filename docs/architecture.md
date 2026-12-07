@@ -1,8 +1,8 @@
 # Architecture
 
 How the data moves from the public files to the dashboard, what each tool does, and why it was chosen. The numbers
-①–⑦ are the folders of the repo (see the README's repository layout). Every number quoted here is in
-`docs/numbers.md` or the script's own output.
+①–⑦ are the folders of the repo (see the README's repository layout). Every number quoted here comes from a
+script's or query's own output.
 
 ## The pipeline
 
@@ -64,7 +64,7 @@ flowchart LR
 | ③ Query | DuckDB | `gold/` and `silver/` Parquet in GCS → tables for the slides and the dashboard | `queries/duckdb/` | 1–45 s per query from a laptop |
 | ④ Documents | MongoDB Atlas (free M0) | review sample, labels, complaint summaries | `mongo/`, `queries/mongo/` | 458k reviews of 10,200 products; 365 MB of 512 MB |
 | ⑤ AI step | DeepSeek API, then Spark ML | sampled low-star reviews → complaint labels → a model that tags all of them | `labeling/`, `spark/distill_tags.py` | 10,461 labeled; 7,986,988 tagged |
-| ⑥ Analysis | DuckDB + MQL | queries q01–q09 → answers to Q1–Q3; q23 → outliers | `queries/` | |
+| ⑥ Analysis | DuckDB + MQL | queries q01–q09 → answers to Q1–Q3; q23–q25 → data profile | `queries/` | |
 | ⑦ App | Streamlit + Altair; DeepSeek + MongoDB MCP server | queries q10–q22 → 4 pages | `app/` | |
 
 ## Each stage, and why this tool
@@ -82,13 +82,14 @@ checked against Hugging Face after each copy.
 
 ### ② Process: Spark on Dataproc, raw → silver → gold
 
-Three layers, each a folder of Parquet files partitioned by category:
+Three layers, each split by category: raw holds the JSON files, silver and gold hold Parquet. The 8 comparison
+categories have the same layers under `other_categories/`.
 
-| Layer | What it holds | Size (Beauty + Health) |
-|---|---|---|
-| raw | the JSON files as published | 27.7 GB |
-| silver | cleaned facts: one row per review (49,054,920 after removing rows without rating or product and duplicates) and per product; a `review_id` key | about 9 GB |
-| gold | tables that answer the questions: per product (low-star rate, attributes, tier), per product × month, per category × month, tier cuts, the samples, and later the complaint tags | about 0.3 GB |
+| Layer | What it holds | Beauty + Health | 8 comparison categories |
+|---|---|---|---|
+| raw | the JSON files as published | 27.7 GB | 123.2 GB, deleted once the gold checks passed |
+| silver | cleaned facts: one row per review (49,054,920 after removing rows without rating or product and duplicates) and per product; a `review_id` key | 10.3 GB | 44.0 GB |
+| gold | tables that answer the questions: per product (low-star rate, attributes, tier), per product × month, per category × month, tier cuts, the samples, and the complaint tags | 0.8 GB | 1.3 GB (no complaint tags) |
 
 `build_silver.py` cleans, `build_gold.py` aggregates and ranks the tiers (products with ≥ 100 reviews, ranked by
 low-star rate within their subcategory, cut in thirds), `build_review_sample.py` and `build_label_sample.py` draw the
@@ -109,7 +110,7 @@ Every analysis and dashboard table that needs the full data is one SQL file in `
 laptop and reads the Parquet files in the bucket over the network with the user's own Google login (no storage key
 in the repo or `.env`).
 
-- **Why DuckDB**: after Spark has reduced 27.7 GB to gold tables of a few hundred MB, the questions are SQL over
+- **Why DuckDB**: after Spark has reduced 27.7 GB to gold tables of 0.8 GB, the questions are SQL over
   small tables, where a cluster only adds start-up time. DuckDB needs no server, has the SQL the questions need
   (window functions over date ranges, `QUALIFY`, `UNPIVOT`, `GROUPING SETS`, `COLUMNS(*)`), and answers in
   1–45 s. The dashboard imports the same runner, so a chart shows exactly what `python queries/run_duckdb.py qNN`

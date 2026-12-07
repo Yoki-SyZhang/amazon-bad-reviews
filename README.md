@@ -42,7 +42,7 @@ Bad-tier products get low-star reviews about four times as often as good-tier on
 more "not effective" complaints than good-tier ones in Beauty and 8.7 more in Health; no other complaint adds more
 than 3. The next largest are also product problems (hard to use, poor durability, bad texture), while shipping,
 returns and price add under 2 each. Some complaints belong to one kind of product: bad taste in Health's
-nutrition shakes and bars, bad smell in fragrances. (`queries/duckdb/q02_*`, details in `docs/numbers.md`)
+nutrition shakes and bars, bad smell in fragrances. (`queries/duckdb/q02_*`)
 
 **Q2: attributes matter less than complaints.** Cheap products (under $10) are slightly more often in the bad tier
 (37% and 36% against a normal 33%), and some item forms stand out (clips, strips and aerosols in Beauty; chewables
@@ -127,7 +127,7 @@ reasons and their costs.
 - **Every query checks itself.** Each query file states a check, for example that monthly counts add up to the
   totals; `queries/README.md` lists them with the results.
 - **The labels.** LLM quotes are verified against the review text, 100 labels were checked by hand, and the Spark
-  model is scored against the LLM on reviews it never saw (`docs/numbers.md`).
+  model is scored against the LLM on reviews it never saw (`spark/distill_tags.py`).
 - **The chat page.** Its answers to four demo questions were recomputed with DuckDB from the full data; all match.
 
 ## How to run
@@ -243,7 +243,7 @@ amazon-bad-reviews/
 │
 ├── ingest/            # ① Hugging Face → GCS
 ├── spark/             # ② Spark jobs on Dataproc: raw → silver → gold, the samples, ⑤ the distillation model
-├── queries/           # ③ ④ ⑥ every query, one per file: q01–q09 answer Q1–Q3, q10–q22 feed the dashboard, q23 checks outliers
+├── queries/           # ③ ④ ⑥ every query, one per file: q01–q09 answer Q1–Q3, q10–q22 feed the dashboard, q23–q25 profile the data
 │   ├── README.md      #    what each query answers, how it was checked, run time
 │   ├── duckdb/        #    SQL run with DuckDB on the Parquet files in GCS
 │   └── mongo/         #    MQL and Atlas Search pipelines run on MongoDB Atlas
@@ -255,7 +255,6 @@ amazon-bad-reviews/
 └── docs/
     ├── architecture.md   # the pipeline in detail and why each tool was chosen
     ├── decisions.md      # design decisions by part of the pipeline: why, and at what cost
-    ├── numbers.md        # every key number and the script or query it came from
     ├── chat_tab_data.md  # what the chat page can read
     └── figures/          # the architecture diagram and Spark screenshots
 ```

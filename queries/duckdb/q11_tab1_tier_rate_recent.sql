@@ -9,7 +9,7 @@
 -- Technique  aggregation to category x tier x month first (millions of rows -> a few thousand), then a RANGE
 --            window over dates (INTERVAL 5 MONTH PRECEDING: a month with no reviews is skipped correctly),
 --            ORDER BY with a CASE so tiers come out good, mid, bad
--- Check      n_reviews_6m at 2023-03 = a plain GROUP BY over 2022-10 to 2023-03 (see docs/numbers.md)
+-- Check      n_reviews_6m at 2023-03 = a plain GROUP BY over 2022-10 to 2023-03
 -- Runtime    see queries/README.md
 WITH t AS (                         -- one row = category x tier x month
     SELECT category, tier, strptime(year_month || '-01', '%Y-%m-%d')::DATE AS month,

@@ -5,7 +5,8 @@ Every query of the project, one file per query, numbered across both engines, in
 - **Analysis (q01–q09)**: answer the three questions of the project and check key numbers two ways ("ask it
   twice"). Their results go in the slides.
 - **Dashboard (q10–q22)**: feed the Streamlit pages; the file name carries the page (`q10_tab1_...`).
-- **EDA (q23)**: outliers in the data and whether they change the results.
+- **EDA (q23–q25)**: outliers in the data and whether they change the results; the size of each category and
+  what cleaning removed; how reviews are spread over products and how much subcategories differ.
 
 Notebooks and the dashboard run these files; the queries are not copied anywhere else. Each file starts with what it
 answers, the techniques it uses and how its result is checked.
@@ -37,11 +38,13 @@ a high low-star rate; Q3 = can a rising low-star rate warn early.
 | q08 | `mongo/q08_tag_share_by_tier.js` | Ask it twice 2 | DeepSeek tag share per tier, from Atlas (side A) | `$group` + `$push`, double `$unwind`, `$cond` pivot | equals q09 | 0.5 s |
 | q09 | `duckdb/q09_tag_share_by_tier.sql` | Ask it twice 2 | The same from the raw label files in GCS (side B) | `read_json`, struct expansion, UNPIVOT, UNION ALL, FILTER | equals q08: 28 rows, 0 differences | 2.1 s |
 
-## EDA: outliers
+## EDA: outliers and data overview
 
 | # | File | Answers | Techniques | Check | Time |
 |---|---|---|---|---|---|
 | q23 | `duckdb/q23_outliers.sql` | Extreme prices, days when one product gets ≥ 50 reviews (bursts) and how those reviews differ, empty and very long texts, per category | GROUP BY on a cast to DATE, FILTER aggregates, quantile_cont, join of daily counts with the product table, UNPIVOT into (measure, value) | reviews over all product-days = `product_stats` (`check_reviews_diff` = 0) | 32.8 s |
+| q24 | `duckdb/q24_data_overview.sql` | Per category (main and comparison): reviews before and after cleaning, duplicates, low-star reviews, products, missing product fields, first and last month | `read_parquet` over two folders with `filename` to tell them apart, join with a GROUP BY | reviews after cleaning = `category_month` total (`diff_reviews` = 0 in all 10 categories) | 1.4 s |
+| q25 | `duckdb/q25_review_concentration.sql` | Beauty and Health: median reviews per product, share of products and of reviews for products with ≥ 100 reviews, subcategory groups the tiers are cut in, reviews a tiered product gets per month, low-star rate range across subcategories | FILTER aggregates, a subquery per subcategory with HAVING, `quantile_cont` | reviews over products = `category_month` total (`diff_reviews` = 0) | 2.8 s |
 
 ## Dashboard: one group per page
 
@@ -79,7 +82,7 @@ The Category page also reads q10 and q12 (key numbers); the Product page also re
 
 No query file: DeepSeek writes each query for the question asked, and the MongoDB MCP server runs it on Atlas. What
 it may read and how it should answer is in `app/chat_prompt.md`; every answer lists the queries it ran. The demo
-answers are checked against DuckDB in `docs/numbers.md`.
+answers were checked against the same numbers computed with DuckDB.
 
 Times are from a laptop: DuckDB reading GCS over the network, Atlas on the free M0 tier.
 

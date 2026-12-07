@@ -19,3 +19,4 @@ openai==3.62.2
 sentence-transformers==6.3.0
 scikit-learn==1.9.1
 numpy==2.5.5
+python-pptx==1.0.2      # slides/build_deck.py

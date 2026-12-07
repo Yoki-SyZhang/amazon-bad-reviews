@@ -3,6 +3,10 @@
 The project's design decisions, grouped by part of the pipeline. Each entry gives the decision, why it was made,
 what it costs, and where it shows in the repo. The numbers ①–⑦ are the pipeline stages used in the README.
 
+> **About the numbers here**: each number was written down when its decision was made, to explain the reasoning. Some
+> may come from an earlier run and be out of date. For current values, run the query named in the entry (or in
+> `queries/README.md`) and use its output.
+
 ## Scope and way of working
 
 ### Every file is written and explained one step at a time
@@ -50,8 +54,7 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
      (about 94 GB of reviews and 30 GB of product files, 195 million reviews). They run through the same
      `build_silver.py` and `build_gold.py` (`--cats`) with the same definitions. Product files are needed too,
      because tiers are cut within subcategories, which come from the product descriptions.
-  3. They are stored under `other_categories/` in the bucket, and their numbers are in
-     `docs/numbers_other_categories.md`.
+  3. They are stored under `other_categories/` in the bucket.
   4. They appear only on the Overview page. They have no complaint tags and no review sample, so the Category and
      Product pages offer Beauty and Health only.
 - **Why**: two categories alone cannot show whether their low-star rate is high or low for Amazon. All 33
@@ -67,15 +70,15 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
   2. The model's tags are a separate gold table, `gold/review_tags` (key `review_id`), not written back to silver.
   3. Samples follow a fixed hash order, so a rerun gives the same rows.
 - **Why**: each script can be read and rerun on its own. Silver holds cleaned facts; model output is an inference
-  that changes with the model, and writing it into silver would rewrite 9 GB.
+  that changes with the model, and writing it into silver would rewrite 10 GB.
 - **Where**: `spark/`; each job checks its own totals (e.g. reviews summed over products = silver reviews,
   49,054,920).
 
 ### Tiers: products with ≥ 100 reviews, cut in thirds within subcategory groups
 - **Decision**: products with ≥ 100 reviews (77,404, about two thirds of all reviews) are ranked by low-star rate
   within their subcategory and cut into good / mid / bad thirds. Subcategories with fewer than 30 such products are
-  pooled into "Other (small subcategories)", leaving 6–24 groups per category. Every subcategory on the dashboard is
-  one of these groups.
+  pooled into "Other (small subcategories)", leaving 12 groups in Beauty and 16 in Health (6–24 across the 10
+  categories). Every subcategory on the dashboard is one of these groups.
 - **Why**: low-star rates differ a lot between kinds of products (fragrance vs. electric tools), so products are
   compared with their own kind. The raw subcategories include many promotion pages ("Subscribe & Save",
   "Customers' Most-Loved"), and a group of a few products cannot be cut in thirds.
@@ -93,7 +96,7 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
   change in buying. With 2023-08 as "latest", every key number showed −85% to −91%. Low-star rates are less
   affected, but 2023-05 and 2023-06 are still about 1.2 points high.
 - **Cost**: the latest numbers stop five and a half months before the data does; pages carry one more note.
-- **Where**: `q10`, `docs/numbers.md`, the README's data section
+- **Where**: `q10`, the README's data section
 
 ### Outliers are kept
 - **Decision**: extreme prices and days when one product gets a burst of reviews stay in the data; no review or
@@ -105,7 +108,7 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
 - **Cost**: the burst reviews are mostly praise (6% low-star, against 16–17% on other days), and 64% (Beauty) and
   53% (Health) of the burst products are in the good tier, against a third normally. A few good-tier products may
   owe part of their place to a burst.
-- **Where**: `q23`, `docs/numbers.md`, the README's data section
+- **Where**: `q23`, the README's data section
 
 ## AI step: DeepSeek labels a sample, Spark ML tags all low-star reviews
 
@@ -195,7 +198,7 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
 - **Cost**: about $0.8 for the extra labels. They were picked by helpful votes (longer reviews), so they can train
   but not test. scikit-learn and Spark compute IDF slightly differently, which the first Spark run checks. Word
   TF-IDF misses paraphrases ("the bottle was half empty" = a leak), so such complaints are undercounted.
-- **Where**: `labeling/compare_classifiers.py`, `build_label_extra.py`, `spark/distill_tags.py`, `docs/numbers.md`
+- **Where**: `labeling/compare_classifiers.py`, `build_label_extra.py`, `spark/distill_tags.py`
 
 ### Complaints with F1 below 0.7 are kept, and used by F1 level
 - **Decision**:
@@ -238,7 +241,7 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
 ### All queries in `queries/`, one per file
 - **Decision**:
   1. `queries/duckdb/` (.sql) and `queries/mongo/` (.js), numbered across both: q01–q09 answer Q1–Q3, q10–q22
-     feed the dashboard (the file name carries the page, e.g. `q15_tab2_...`), q23 checks outliers.
+     feed the dashboard (the file name carries the page, e.g. `q15_tab2_...`), q23–q25 profile the data.
   2. Each file starts with what it answers, its techniques, how it is checked and its runtime;
      `queries/README.md` lists them, grouped by analysis and by dashboard page.
   3. One copy of each query: the command line (`run_duckdb.py`, `run_mongo.py`) and the dashboard use the same
@@ -325,8 +328,8 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
     Bad-tier share counts products (each once, 1/3 is normal); low-star share counts reviews (big products weigh
     more). They can rank values differently, so both are shown, either can sort, and the tooltip explains the
     difference.
-  - A product gets a median of 4 reviews a month (6% get ≥ 30 in a month, 32% in 6 months), too few to re-rank
-    products per window, so the window only picks which products count.
+  - A tiered product gets a median of 3 reviews a month (3.5–4.4% of its months have ≥ 30, about a third of its
+    6-month windows; `q25`), too few to re-rank products per window, so the window only picks which products count.
 - **Where**: `app/complaints.py`, `q14`–`q17`, `q22`
 
 ### Product page
@@ -370,6 +373,5 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
   host, Atlas open to more addresses, and a DeepSeek key that others could use.
 - **Cost**: Chat cannot see the full data in GCS, so it cannot answer questions such as total reviews per month,
   and it quotes reviews through full-text search instead of DeepSeek's quotes.
-- **Where**: `app/chat.py`, `app/chat_prompt.md`, `docs/chat_tab_data.md`, `docs/numbers.md` (demo answers
-  checked)
+- **Where**: `app/chat.py`, `app/chat_prompt.md`, `docs/chat_tab_data.md`
 

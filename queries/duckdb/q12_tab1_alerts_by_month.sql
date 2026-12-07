@@ -12,7 +12,7 @@
 -- Data       gold/product_month from both data locations: products with >= 100 reviews, one row = product x month
 -- Technique  two RANGE windows over dates (named WINDOW clauses), FILTER to count alerts in the same GROUP BY,
 --            range join (BETWEEN) + count(DISTINCT) for the 6-month count
--- Check      2023-03 recomputed with a plain GROUP BY over the two date ranges per product (see docs/numbers.md)
+-- Check      2023-03 recomputed with a plain GROUP BY over the two date ranges per product
 -- Runtime    see queries/README.md
 WITH m AS (
     SELECT category, parent_asin, strptime(year_month || '-01', '%Y-%m-%d')::DATE AS month, n_reviews, n_low

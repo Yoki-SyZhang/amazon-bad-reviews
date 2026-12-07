@@ -18,7 +18,6 @@ MongoDB MCP server). The questions, findings and run steps are in `README.md`.
   it shows in the repo. Read it before proposing a different approach. When the user decides something, update the
   matching entry, or add one in the right section.
 - `queries/README.md`: every query, what it answers, how it is checked and how long it takes.
-- `docs/numbers.md` (and `docs/numbers_other_categories.md`): the key numbers of each step.
 
 ## How to work with the user
 
@@ -36,8 +35,8 @@ MongoDB MCP server). The questions, findings and run steps are in `README.md`.
 ## Code and results
 
 - Every query file starts with a header: what it answers, the techniques, how the result is checked, and the
-  runtime. A new query is checked against the source (two ways when possible), and its key numbers go into
-  `docs/numbers.md` (each section starts with **Answers:** and **Query:**). Each Spark job checks its own totals.
+  runtime. A new query is checked against the source (two ways when possible), and gets a row in
+  `queries/README.md`. Each Spark job checks its own totals.
 - Numbers in the README, slides and dashboard come from script or query output, never typed from memory.
 - Queries are stored once, in `queries/`. The command line and the dashboard run them through the same runner.
 - Definitions used everywhere:
