@@ -9,6 +9,8 @@ python-dotenv==1.2.4
 
 # dashboard (app/): streamlit brings pandas and altair
 streamlit==1.68.0
+# Chat page (app/chat.py): MCP client. It starts the MongoDB MCP server with npx, so Node.js must be installed
+mcp==2.3.0
 pandas==3.1.2
 altair==6.3.0
 

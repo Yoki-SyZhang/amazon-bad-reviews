@@ -589,3 +589,19 @@ most helpful votes 34, 29, 24, 18, 15. Products outside the 10,200 sampled retur
 Beauty + 5,100 Health. The page lists the sample plus the 10 products in alert, e.g. 395 in Beauty's Shave & Hair
 Removal, 1,071 in Health Care (the largest).
 
+## Chat page: demo questions checked (`app/chat.py`)
+
+**Answers:** whether the Chat page's answers (DeepSeek writing queries, run by the MongoDB MCP server) are right.
+
+**Check:** each answer recomputed with DuckDB from the full data in GCS (`gold/review_tags`, q14, q18). 5-7 s per
+question, 1-3 queries each.
+
+| Question | Chat answer (collections) | DuckDB | Same |
+|---|---|---|---|
+| Health brands with the highest share of low-star reviews about bad taste | Nuzest 97.0% (193 / 199), IQBAR 96.0%, Sprout Living 95.7%, Pure Food 94.9%, OWYN 93.1% (`brand_tags`) | same 5 brands and counts | yes |
+| What customers complain about for B000BBF4KO | not effective 65 of 184 (35.3%), poor durability 56, hard to use 25; 2 quotes (`product_tags`, `reviews`) | 65 / 56 / 25 of 184 (q18) | yes |
+| Share of shipping complaints in Beauty, 2021-2023 | 11.9% → 12.2% → 12.6% (`month_category_tags`) | 89,496 / 751,260; 94,316 / 774,923; 41,186 / 327,652 (q14) | yes |
+| Low-star Health reviews of bad-tier products mentioning a leak | 8 quotes via Atlas Search; no count given, as container leak is "direction only" (`reviews`) | – | – |
+
+Out of scope ("Electronics sales in 2022"): it checked, then said the data has neither Electronics nor sales.
+
