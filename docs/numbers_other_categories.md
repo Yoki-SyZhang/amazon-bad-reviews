@@ -72,6 +72,7 @@ Checks (`gold/_checks`), all equal: product review counts = silver rows = `categ
 
 **Query:** `category_month` and the last review date per category (`gold/_run_summary`).
 
-Data ends 2023-09-12 to 09-14, so 2023-08 is the last complete month and 2023-09 is month to date (12–14 days).
-From June to August, reviews per month fall 20–30% a month in every category at once (Beauty 88,880 → 51,827),
-most likely because recent reviews were still coming in when the data was collected.
+Data ends 2023-09-12 to 09-14, so 2023-09 is month to date (12–14 days). From 2023-04 on, reviews per day fall in
+all 10 categories at once (median change vs the same month a year before: 2023-03 +23%, 2023-04 −26%, 2023-08 −87%),
+most likely because recent reviews were still coming in when the data was collected. The dashboard therefore treats
+2023-03 as the latest reliable month; numbers per month are in `docs/numbers.md` (q10).

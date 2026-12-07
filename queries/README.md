@@ -1,8 +1,8 @@
 # Queries
 
-Every analysis query of the project, one file per query, numbered across both engines. Notebooks and the dashboard
-run these files; the queries are not copied anywhere else. Each file starts with what it answers, the techniques it
-uses and how its result is checked.
+Every analysis query of the project, one file per query, numbered across both engines. Dashboard queries carry
+the tab they feed in their name (`q10_tab1_...`). Notebooks and the dashboard run these files; the queries are not
+copied anywhere else. Each file starts with what it answers, the techniques it uses and how its result is checked.
 
 ```bash
 python queries/run_duckdb.py q02     # DuckDB on the Parquet files in GCS (read in place, nothing downloaded)
@@ -23,6 +23,10 @@ DuckDB reads `gs://` with your own Google login: run `gcloud auth application-de
 | q07 | `mongo/q07_keyword_share_by_tier.js` | Q1, keyword version (Atlas Search) | `$search` compound, `$unionWith`, `$group`, `$lookup` sub-pipeline | denominators = plain counts | 4.5 s |
 | q08 | `mongo/q08_tag_share_by_tier.js` | DeepSeek tag share per tier, from Atlas (ask it twice 2/2, side A) | `$group` + `$push`, double `$unwind`, `$cond` pivot | equals q09 | 0.5 s |
 | q09 | `duckdb/q09_tag_share_by_tier.sql` | The same from the raw label files (side B) | `read_json`, struct expansion, UNPIVOT, UNION ALL, FILTER | equals q08: 28 rows, 0 differences | 2.1 s |
+| q10 | `duckdb/q10_tab1_category_kpi.sql` | Dashboard overview: reviews per day and low-star rate per category and month, MoM / YoY | `read_parquet` over two folders, self-join on month − 1 / − 12, window sum | all-time total = silver rows (`diff_total` = 0) | 1.5 s |
+| q11 | `duckdb/q11_tab1_tier_rate_recent.sql` | Dashboard overview: low-star rate per tier, 1 month and 6 months up to each month | GROUP BY ALL, RANGE window over dates, ORDER BY CASE | 6-month window = plain GROUP BY for 2023-03 | 3.8 s |
+| q12 | `duckdb/q12_tab1_alerts_by_month.sql` | Dashboard overview: share of products in alert per category and month (the backtest rule) | two RANGE windows over dates, named WINDOW, FILTER | 2023-03 = plain GROUP BY over the two date ranges | 9.0 s |
+| q13 | `duckdb/q13_tab1_star_share.sql` | Dashboard overview: reviews with 1, 2, 3, 4 and 5 stars per category and month | `read_parquet` on silver reading 2 columns only, hive partitions, window sum for the share | 5 ratings add up to gold `category_month` (`diff_month` = 0) | 19 s |
 
 Times are from a laptop: DuckDB reading GCS over the network, Atlas on the free M0 tier.
 

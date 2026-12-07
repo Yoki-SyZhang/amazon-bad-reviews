@@ -328,3 +328,109 @@ Only the largest gaps shown; all rows are in the query output.
 | tag_info (F1 and how to use each tag) | 26 | – |
 
 Atlas after loading: 311 MB data + 44 MB indexes of the 512 MB free tier.
+
+## q10: dashboard overview, KPIs per category and month (`queries/duckdb/q10_tab1_category_kpi.sql`)
+
+**Answers:** how big and how bad each of the 10 categories is, and the change vs last month and last year.
+
+**Query:** `category_month` from both data locations; reviews per day (days with data only), low-star rate; self-join
+on month − 1 and month − 12. 2,833 rows (category × month); `diff_total` = 0 in every category.
+
+2023-03, the latest reliable month:
+
+| Category | Reviews (all time) | Reviews/day | MoM | YoY | Low-star rate | MoM | YoY |
+|---|---|---|---|---|---|---|---|
+| Home_and_Kitchen | 66,737,848 | 29,213 | +3.4% | +24.5% | 17.3% | −0.96 pp | −3.31 pp |
+| Electronics | 43,408,926 | 13,544 | +1.8% | +15.1% | 20.0% | −0.85 pp | −2.91 pp |
+| Health_and_Household | 25,386,056 | 11,791 | +6.3% | +22.0% | 18.5% | −0.92 pp | −1.97 pp |
+| Beauty_and_Personal_Care | 23,668,864 | 12,463 | +9.8% | +29.4% | 19.1% | −1.02 pp | −3.81 pp |
+| Sports_and_Outdoors | 19,380,047 | 5,684 | +10.4% | +17.4% | 15.9% | −1.25 pp | −3.68 pp |
+| Pet_Supplies | 16,673,024 | 7,419 | +7.3% | +21.8% | 19.9% | −1.11 pp | −3.31 pp |
+| Toys_and_Games | 16,086,353 | 5,970 | +3.1% | +29.0% | 15.8% | −2.29 pp | −4.90 pp |
+| Grocery_and_Gourmet_Food | 14,187,559 | 6,073 | +3.4% | −1.0% | 22.6% | −1.84 pp | −0.60 pp |
+| Office_Products | 12,715,095 | 5,021 | +5.3% | +26.5% | 16.9% | −0.92 pp | −3.77 pp |
+| Baby_Products | 5,967,958 | 1,957 | +18.6% | +24.8% | 16.0% | −1.58 pp | −3.12 pp |
+
+Why 2023-03: reviews per day vs a year before (median of the 10 categories) are +12% to +23% from 2022-12 to 2023-03,
+then −26% (2023-04), −58%, −72%, −81%, −87% (2023-08), −98% (2023-09, to 09-12..14). All 10 fall in the same month,
+so the data collection is incomplete from 2023-04, not the business.
+
+## q11: dashboard overview, low-star rate per tier, recent months (`queries/duckdb/q11_tab1_tier_rate_recent.sql`)
+
+**Answers:** how far apart good, mid and bad products are in each category, in the latest reliable month and the 6
+months up to it.
+
+**Query:** `product_month` from both data locations (products with ≥ 100 reviews) → category × tier × month → 6-month
+RANGE window. 7,875 rows. Reviews in all rows = 157,735,871 = tiered-product reviews (33,945,847 Beauty/Health +
+123,790,024 other); the 30 rows for 2023-03 equal a plain GROUP BY (1 month and 6 months: 0 differences).
+
+2022-10 to 2023-03 (6 months), sorted by the bad tier:
+
+| Category | Good | Mid | Bad | Reviews |
+|---|---|---|---|---|
+| Toys_and_Games | 6.7% | 14.9% | 35.1% | 441,709 |
+| Grocery_and_Gourmet_Food | 11.1% | 19.9% | 34.9% | 601,067 |
+| Pet_Supplies | 8.8% | 18.2% | 34.6% | 814,127 |
+| Electronics | 9.2% | 19.0% | 33.3% | 1,500,251 |
+| Office_Products | 7.5% | 15.8% | 33.1% | 379,471 |
+| Home_and_Kitchen | 7.1% | 16.6% | 31.8% | 2,756,132 |
+| Beauty_and_Personal_Care | 8.9% | 17.9% | 31.7% | 1,176,939 |
+| Health_and_Household | 8.4% | 16.8% | 30.7% | 1,280,447 |
+| Baby_Products | 7.4% | 16.3% | 29.9% | 176,049 |
+| Sports_and_Outdoors | 6.7% | 15.2% | 29.7% | 451,977 |
+
+Every tier is a few points higher than over all years (Beauty bad 31.7% vs 28.4%): recent months have more low-star
+reviews in every category (q10: 2023-03 Beauty 19.1% vs 17.2% over all years).
+
+## q12: dashboard overview, products in alert per month (`queries/duckdb/q12_tab1_alerts_by_month.sql`)
+
+**Answers:** in each category and month, what share of products has a low-star rate ≥ 10 points above its 6 months
+before (the backtest rule, every month in alert counted).
+
+**Query:** `product_month` from both data locations, two 6-month RANGE windows per product, FILTER count. 2,195 rows,
+9.0 s. 2023-03 recomputed with a plain GROUP BY over 2022-10..2023-03 vs 2022-04..2022-09: judged and alert counts
+equal in all 10 categories. Products with ≥ 30 reviews in both windows but no review in 2023-03 itself (not judged
+that month): 0.2–0.9% per category.
+
+2023-03:
+
+| Category | Products judged | In alert | Share |
+|---|---|---|---|
+| Grocery_and_Gourmet_Food | 3,932 | 533 | 13.6% |
+| Electronics | 8,494 | 957 | 11.3% |
+| Office_Products | 2,634 | 284 | 10.8% |
+| Toys_and_Games | 2,346 | 247 | 10.5% |
+| Home_and_Kitchen | 17,234 | 1,806 | 10.5% |
+| Health_and_Household | 7,977 | 791 | 9.9% |
+| Beauty_and_Personal_Care | 7,765 | 744 | 9.6% |
+| Sports_and_Outdoors | 2,867 | 263 | 9.2% |
+| Pet_Supplies | 5,144 | 468 | 9.1% |
+| Baby_Products | 1,371 | 113 | 8.2% |
+
+All 10 categories together: 10–12% of judged products in alert through 2021, a peak of 18.1% in 2021-12, back to
+10.4% in 2023-03. From 2023-04 the share climbs again (16.5% in 2023-07) while products judged fall from 59,764 to
+25,308 (2023-08): the incomplete months, not a real rise.
+
+## q13: dashboard overview, star ratings per category (`queries/duckdb/q13_tab1_star_share.sql`)
+
+**Answers:** in each category and month, what share of reviews has 1, 2, 3, 4 and 5 stars (all products).
+
+**Query:** silver reviews from both data locations, only `rating` and `year_month` read (under 1% of the bytes).
+13,504 rows, 19 s. The 5 ratings add up to `category_month.n_reviews` in every category and month (`diff_month` = 0).
+
+2023-03, share of the month's reviews:
+
+| Category | 1★ | 2★ | 3★ | 4★ | 5★ |
+|---|---|---|---|---|---|
+| Grocery | 17.0% | 5.6% | 7.0% | 8.6% | 61.9% |
+| Electronics | 14.6% | 5.4% | 6.6% | 10.6% | 62.7% |
+| Pet | 14.0% | 5.9% | 7.6% | 10.4% | 62.0% |
+| Beauty | 13.6% | 5.5% | 7.6% | 11.3% | 62.0% |
+| Health | 13.4% | 5.0% | 6.7% | 10.7% | 64.1% |
+| Home | 11.9% | 5.3% | 7.2% | 10.8% | 64.7% |
+| Office | 12.0% | 4.9% | 6.5% | 10.2% | 66.5% |
+| Baby | 10.7% | 5.3% | 7.5% | 10.8% | 65.7% |
+| Sports | 11.0% | 4.9% | 7.0% | 12.3% | 64.9% |
+| Toys | 10.9% | 4.9% | 7.2% | 11.3% | 65.6% |
+
+1★ is 2–3 times 2★ in every category: unhappy customers mostly give the lowest score.

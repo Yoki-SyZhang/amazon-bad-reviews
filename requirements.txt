@@ -1,0 +1,19 @@
+# Packages for everything that runs on your own computer (Python 3.13). The spark/ jobs run on Dataproc,
+# which has PySpark already. Install: pip install -r requirements.txt
+
+# reading GCS, MongoDB Atlas, settings from .env (queries/, mongo/, app/)
+duckdb==2.0.1
+gcsfs==2026.10.1
+pymongo==4.20.2
+python-dotenv==1.2.4
+
+# dashboard (app/): streamlit brings pandas and altair
+streamlit==1.68.0
+pandas==3.1.2
+altair==6.3.0
+
+# labeling/: DeepSeek API (OpenAI-compatible client), phrase clustering, choosing the classifier
+openai==3.62.2
+sentence-transformers==6.3.0
+scikit-learn==1.9.1
+numpy==2.5.5
