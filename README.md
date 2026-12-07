@@ -90,6 +90,8 @@ Each tool does one job, and the data is stored once in Cloud Storage and read in
 
 [`docs/architecture.md`](docs/architecture.md) explains each stage, the alternatives that were not chosen, and how
 the LLM labels differ from the model's tags (only the model's tags are used in results).
+[`docs/decisions.md`](docs/decisions.md) records the design decisions for each part of the pipeline, with the
+reasons and their costs.
 
 ### The AI step in short
 
@@ -249,6 +251,7 @@ amazon-bad-reviews/
 ├── app/               # ⑦ Streamlit dashboard (overview, category, product) and the chat page
 └── docs/
     ├── architecture.md   # the pipeline in detail and why each tool was chosen
+    ├── decisions.md      # design decisions by part of the pipeline: why, and at what cost
     ├── numbers.md        # every key number and the script or query it came from
     ├── chat_tab_data.md  # what the chat page can read
     └── figures/          # the architecture diagram and Spark screenshots
