@@ -434,3 +434,89 @@ All 10 categories together: 10–12% of judged products in alert through 2021, a
 | Toys | 10.9% | 4.9% | 7.2% | 11.3% | 65.6% |
 
 1★ is 2–3 times 2★ in every category: unhappy customers mostly give the lowest score.
+
+## q14: complaints per month (`queries/duckdb/q14_tab2_complaints_month.sql`)
+
+**Answers:** what low-star reviews complain about in a chosen month or 6 months, and which complaints the bad tier
+has more of.
+
+**Query:** low-star reviews with each complaint per category × month × tier (products with < 100 reviews kept as
+"untiered"); all reviews per tier for "per 100 reviews". 24,768 rows. Low-star reviews per month = `category_month`
+in every month (0 differences); all months added up give q02's excess exactly (Beauty not_effective 11.50).
+
+Share = share of all low-star reviews with the complaint. Excess = per 100 reviews, bad tier − good tier.
+
+| Category | Complaint | Share 2023-03 | Excess 2023-03 | Share 2022-10 to 2023-03 | Excess 2022-10 to 2023-03 | Excess all months |
+|---|---|---|---|---|---|---|
+| Beauty | not_effective | 0.488 | 12.65 | 0.488 | 12.69 | 11.50 |
+| Beauty | listing_mismatch | 0.168 | 2.75 | 0.168 | 2.71 | 2.50 |
+| Beauty | bad_texture | 0.136 | 3.12 | 0.134 | 3.09 | 2.93 |
+| Beauty | hard_to_use | 0.127 | 3.04 | 0.130 | 3.02 | 2.98 |
+| Health | not_effective | 0.397 | 9.65 | | | 8.68 |
+| Health | poor_durability | 0.124 | 3.71 | | | 2.79 |
+
+Low-star reviews in 2023-03: Beauty 73,719 (40% from untiered products), Health 67,481 (34%).
+
+## q15: products in alert with the largest rise in low-star reviews (`queries/duckdb/q15_tab2_alert_products.sql`)
+
+**Answers:** which products are getting worse right now, how many customers that hurt, and what their low-star
+reviews say.
+
+**Query:** each month, the products in alert (6-month low-star rate ≥ 10 points above the 6 months before, both
+≥ 30 reviews), top 10 by the rise in low-star reviews = rise × reviews in the last 6 months (ranking by the rise alone
+put products with 44–134 reviews first); their 6-month rate in every month around it; the most common complaint in
+the last 6 months. 111,865 rows (product × month). Ranked rows per category × month = min(10, q12 products in
+alert) in all 2,195 category-months.
+
+2023-03, top 5:
+
+| Category | Rank | Product | Subcategory | Reviews (6 months) | Before → last 6 months | Rise in low-star reviews | Top complaint (share) |
+|---|---|---|---|---|---|---|---|
+| Beauty | 1 | OLOV electric body hair trimmer | Shave & Hair Removal | 1,343 | 0.021 → 0.168 | 197 | not_effective (0.63) |
+| Beauty | 2 | MINA ibrow henna hair color kit | Hair Care | 409 | 0.327 → 0.513 | 76 | not_effective (0.92) |
+| Beauty | 3 | Glaze sheer glow gloss | Hair Care | 455 | 0.380 → 0.521 | 64 | not_effective (0.90) |
+| Beauty | 4 | Cetaphil cream to foam face wash | Skin Care | 327 | 0.171 → 0.361 | 62 | shipping_problem (0.64) |
+| Beauty | 5 | Remington 1-inch flat iron | Hair Care | 495 | 0.461 → 0.586 | 62 | not_effective (0.87) |
+| Health | 1 | ONNIT Alpha Brain nootropic | Vitamins, Minerals & Supplements | 1,377 | 0.112 → 0.283 | 236 | not_effective (0.72) |
+| Health | 2 | 4-pack pill organizer | Health Care | 382 | 0.243 → 0.754 | 195 | hard_to_use (1.00) |
+| Health | 3 | Conair fabric shaver | Household Supplies | 1,278 | 0.245 → 0.393 | 189 | not_effective (0.79) |
+| Health | 4 | SUPRUS electric arc lighter | Household Supplies | 769 | 0.255 → 0.477 | 171 | poor_durability (0.68) |
+| Health | 5 | SUPRUS electric candle lighter | Household Supplies | 1,169 | 0.386 → 0.529 | 167 | poor_durability (0.78) |
+
+## q16: low-star rate per subcategory and month (`queries/duckdb/q16_tab2_subcategory_month.sql`)
+
+**Answers:** inside a category, which subcategories have the most low-star reviews and whether they are getting worse.
+
+**Query:** reviews and low-star reviews per subcategory × month, products with ≥ 100 reviews, in the subcategory
+groups the tiers use (subcategories with < 30 products, mostly promotion pages, pooled into "Other"). 6–24 groups per
+category (Beauty 12, Health 16), 34,760 rows; reviews over the groups = `product_month` in every month (0 differences).
+
+| Category | Subcategory | Reviews 2023-03 | Low-star 2023-03 | Reviews 2022-10 to 2023-03 | Low-star 2022-10 to 2023-03 |
+|---|---|---|---|---|---|
+| Beauty | Hair Care | 60,945 | 0.196 | 332,428 | 0.192 |
+| Beauty | Skin Care | 33,516 | 0.176 | 176,251 | 0.172 |
+| Beauty | Makeup | 26,016 | 0.247 | 141,992 | 0.236 |
+| Beauty | Fragrance | 9,207 | 0.231 | 49,467 | 0.211 |
+| Health | Household Supplies | 63,219 | 0.206 | 360,419 | 0.205 |
+| Health | Health Care | 48,775 | 0.205 | 282,011 | 0.196 |
+| Health | Diet & Sports Nutrition | 13,000 | 0.224 | 63,284 | 0.233 |
+| Health | Wellness & Relaxation | 8,685 | 0.205 | 60,009 | 0.174 |
+
+## q17: brands with the highest low-star rate per window (`queries/duckdb/q17_tab2_brand_window.sql`)
+
+**Answers:** which brands do worst in a category in a chosen month or 6 months, whether they are getting worse,
+and what their customers complain about.
+
+**Query:** brands with ≥ 3 products (each ≥ 100 reviews) and ≥ 100 reviews per month in the window (1 month: 100,
+6 months: 600); top 10 by low-star rate per category × month × window; change vs the same window 6 months earlier
+(only when that window also has enough reviews); complaint counts in the window. 29,688 rows. In 2023-03 about 300
+Beauty and 350 Health brands pass the minimum.
+
+| Category | Window ending 2023-03 | Rank | Brand | Products | Reviews | Low-star rate | Change (pts) | Top 3 complaints |
+|---|---|---|---|---|---|---|---|---|
+| Beauty | 1 month | 1 | Green Hills | 4 | 104 | 0.702 | | not effective 71%, skin/hair damage 32%, listing mismatch 25% |
+| Beauty | 1 month | 2 | MANSCAPED | 8 | 239 | 0.490 | −6.9 | not effective 69%, poor durability 37%, hard to use 32% |
+| Health | 1 month | 3 | SUPRUS | 7 | 432 | 0.558 | +25.8 | |
+| Health | 6 months | 1 | Apex | 19 | 629 | 0.526 | +10.5 | hard to use 82%, not effective 47%, return problem 20% |
+| Health | 6 months | 3 | ZALIK | 11 | 737 | 0.486 | +21.2 | hard to use 89%, cheap material 30%, poor durability 20% |
+| Health | 6 months | 4 | SUPRUS | 7 | 2,326 | 0.466 | +15.4 | poor durability 73%, not effective 58%, return problem 5% |

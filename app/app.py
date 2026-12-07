@@ -6,12 +6,26 @@
 # Needs: `gcloud auth application-default login` once (DuckDB reads GCS with your Google login), .env with GCS_BUCKET.
 import streamlit as st
 
+import complaints
 import overview
 
 st.set_page_config(page_title="Why bad reviews?", layout="wide")
-st.sidebar.markdown("**Why do customers give bad reviews?**")
-st.sidebar.caption("Amazon Reviews 2023. Low-star = 1 or 2 stars. Beauty and Health are analysed in depth; "
-                   "8 more categories are shown for comparison.")
 
-pages = [st.Page(overview.render, title="Overview", url_path="overview")]   # more pages are added as they are built
-st.navigation(pages, position="sidebar").run()
+
+def later(name):
+    """A page that is not built yet: its title and one line."""
+    def page():
+        st.title(name)
+        st.info("This page is not built yet.")
+    return page
+
+
+pages = [st.Page(overview.render, title="Overview", url_path="overview"),
+         st.Page(complaints.render, title="Category", url_path="category"),
+         st.Page(later("Product"), title="Product", url_path="product"),
+         st.Page(later("Chat"), title="Chat", url_path="chat")]
+page = st.navigation(pages, position="sidebar")
+# One line above the page list. Streamlit puts everything written to the sidebar below the list, so a CSS rule adds it.
+st.html("<style>[data-testid='stSidebarNav']::before {content: 'Bad review Dashboard'; display: block;"
+        " font-size: 1.25rem; font-weight: 700; padding: 0 0 12px 16px}</style>")
+page.run()

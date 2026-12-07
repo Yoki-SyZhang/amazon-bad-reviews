@@ -7,8 +7,11 @@
 -- Counting   Every month a product is in alert counts (4 months in a row = 4), so the chart shows how many
 --            products have a red light that month. q06 counts only the first month, to judge each alert once.
 --            As in q06, a product is judged in the months in which it has reviews.
+--            products_alert_6m counts each product once if it was in alert in any of the 6 months up to the month
+--            (the complaints page, 6-month window).
 -- Data       gold/product_month from both data locations: products with >= 100 reviews, one row = product x month
--- Technique  two RANGE windows over dates (named WINDOW clauses), FILTER to count alerts in the same GROUP BY
+-- Technique  two RANGE windows over dates (named WINDOW clauses), FILTER to count alerts in the same GROUP BY,
+--            range join (BETWEEN) + count(DISTINCT) for the 6-month count
 -- Check      2023-03 recomputed with a plain GROUP BY over the two date ranges per product (see docs/numbers.md)
 -- Runtime    see queries/README.md
 WITH m AS (
@@ -27,14 +30,25 @@ w AS (                              -- review and low-star counts in the two win
                       RANGE BETWEEN INTERVAL 11 MONTH PRECEDING AND INTERVAL 6 MONTH PRECEDING)
 ),
 judged AS (                         -- months the rule can judge
-    SELECT category, month, recent_low / recent_n - before_low / before_n >= 0.10 AS alert
+    SELECT category, parent_asin, month, recent_low / recent_n - before_low / before_n >= 0.10 AS alert
     FROM w
     WHERE recent_n >= 30 AND before_n >= 30
+),
+g AS (                              -- one row = category x month
+    SELECT category, month,
+           count(*)                                      AS products_judged,
+           count(*) FILTER (WHERE alert)                 AS products_alert,
+           round(products_alert / products_judged, 4)    AS alert_share
+    FROM judged
+    GROUP BY category, month
+),
+six AS (                            -- products in alert in any of the 6 months up to each month, each counted once
+    SELECT g.category, g.month, count(DISTINCT j.parent_asin) AS products_alert_6m
+    FROM g JOIN judged j ON j.category = g.category AND j.alert
+                        AND j.month BETWEEN g.month - INTERVAL 5 MONTH AND g.month
+    GROUP BY ALL
 )
-SELECT category, strftime(month, '%Y-%m')               AS year_month,
-       count(*)                                          AS products_judged,
-       count(*) FILTER (WHERE alert)                     AS products_alert,
-       round(products_alert / products_judged, 4)        AS alert_share
-FROM judged
-GROUP BY category, month
-ORDER BY month DESC, category;
+SELECT g.category, strftime(g.month, '%Y-%m') AS year_month, g.products_judged, g.products_alert, g.alert_share,
+       coalesce(six.products_alert_6m, 0) AS products_alert_6m
+FROM g LEFT JOIN six USING (category, month)
+ORDER BY g.month DESC, g.category;
