@@ -104,6 +104,32 @@ The ranking is nearly the same: not_effective leads in both categories (about 4 
 container_leak is the rarest. Most tags differ by ≤ 0.02. The largest gaps are Beauty not_effective (+0.05),
 cheap_material (+0.03) and poor_durability (−0.03), and Health poor_fit (+0.03).
 
+## q23: outliers (`queries/duckdb/q23_outliers.sql`)
+
+**Answers:** EDA, whether extreme prices, bursts of reviews or odd review lengths could distort the results.
+
+**Query:** prices from `gold/product_stats`; reviews per product and day, and review length, from `silver/reviews`.
+32.8 s. Reviews over all product-days = `product_stats`: `check_reviews_diff` = 0 in both categories.
+
+| Measure | Beauty | Health |
+|---|---|---|
+| Products / with a price | 1,028,731 / 380,537 | 797,393 / 331,062 |
+| Price median / 99th percentile / max | $15.99 / $199.99 / $12,999.99 | $19.77 / $208.00 / $34,355.69 |
+| Products under $1 / $1,000 and up | 310 / 259 | 126 / 415 |
+| … of them tiered (≥ 100 reviews) | 16 | 6 |
+| Reviews per product-day: 99th percentile / max | 5 / 516 | 7 / 623 |
+| Burst days (≥ 50 reviews for one product) / products | 299 / 50 | 920 / 111 |
+| Share of all reviews on burst days | 0.1% | 0.2% |
+| Low-star share: burst days / other days | 6.4% / 17.2% | 6.2% / 15.5% |
+| 5-star share: burst days / other days | 78.7% / 64.7% | 81.6% / 67.6% |
+| Verified purchase: burst days / other days | 86.0% / 91.1% | 94.7% / 92.6% |
+| Burst products in the good tier | 64% of 50 | 53% of 110 |
+| Burst products: median share of their reviews on burst days | 8.2% | 3.8% |
+| Empty texts / median length / 99th percentile / max (characters) | 2,215 / 107 / 1,122 / 30,454 | 825 / 105 / 1,159 / 31,088 |
+
+The largest burst: a massage gun in Health with 623 reviews on 2020-08-18 (4,099 in all, 15 of that day's
+low-star). The highest prices look like data errors (a $34,356 pack of toilet seat bands with 2 reviews).
+
 ## q01: low-star rate per product tier (`queries/duckdb/q01_tier_low_star_rate.sql`)
 
 **Answers:** how much more often bad-tier products get 1–2 star reviews than good-tier ones (background for Q1).

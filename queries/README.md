@@ -1,10 +1,11 @@
 # Queries
 
-Every query of the project, one file per query, numbered across both engines, in two groups:
+Every query of the project, one file per query, numbered across both engines, in three groups:
 
 - **Analysis (q01–q09)**: answer the three questions of the project and check key numbers two ways ("ask it
   twice"). Their results go in the slides.
 - **Dashboard (q10–q22)**: feed the Streamlit pages; the file name carries the page (`q10_tab1_...`).
+- **EDA (q23)**: outliers in the data and whether they change the results.
 
 Notebooks and the dashboard run these files; the queries are not copied anywhere else. Each file starts with what it
 answers, the techniques it uses and how its result is checked.
@@ -35,6 +36,12 @@ a high low-star rate; Q3 = can a rising low-star rate warn early.
 | q07 | `mongo/q07_keyword_share_by_tier.js` | Q1 | Complaints per tier by keyword search (Atlas Search), against the LLM labels | `$search` compound, `$unionWith`, `$group`, `$lookup` sub-pipeline | denominators = plain counts | 4.5 s |
 | q08 | `mongo/q08_tag_share_by_tier.js` | Ask it twice 2 | DeepSeek tag share per tier, from Atlas (side A) | `$group` + `$push`, double `$unwind`, `$cond` pivot | equals q09 | 0.5 s |
 | q09 | `duckdb/q09_tag_share_by_tier.sql` | Ask it twice 2 | The same from the raw label files in GCS (side B) | `read_json`, struct expansion, UNPIVOT, UNION ALL, FILTER | equals q08: 28 rows, 0 differences | 2.1 s |
+
+## EDA: outliers
+
+| # | File | Answers | Techniques | Check | Time |
+|---|---|---|---|---|---|
+| q23 | `duckdb/q23_outliers.sql` | Extreme prices, days when one product gets ≥ 50 reviews (bursts) and how those reviews differ, empty and very long texts, per category | GROUP BY on a cast to DATE, FILTER aggregates, quantile_cont, join of daily counts with the product table, UNPIVOT into (measure, value) | reviews over all product-days = `product_stats` (`check_reviews_diff` = 0) | 32.8 s |
 
 ## Dashboard: one group per page
 

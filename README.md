@@ -72,6 +72,10 @@ research, downloaded from Hugging Face. The data is not in this repo.
 - **A caveat on dates**: reviews run to September 2023, but from April 2023 on they were not all collected (reviews
   per day fall 26% below the year before in April and 87% in August, in all 10 categories at once), so March 2023 is the latest month treated as
   complete.
+- **Outliers are kept**: prices run from $0 to $34,356, and on 1,219 days one product got 50 or more reviews
+  (up to 623). Only 22 tiered products have a price under $1 or over $1,000, and the burst days hold 0.1–0.2% of
+  all reviews, so neither changes the results. The bursts are mostly praise (6% low-star against 16–17% on other
+  days), and the products that have them sit in the good tier more often than a third (`q23`).
 
 ## Architecture
 
@@ -239,7 +243,7 @@ amazon-bad-reviews/
 │
 ├── ingest/            # ① Hugging Face → GCS
 ├── spark/             # ② Spark jobs on Dataproc: raw → silver → gold, the samples, ⑤ the distillation model
-├── queries/           # ③ ④ ⑥ every query, one per file: q01–q09 answer Q1–Q3, q10–q22 feed the dashboard
+├── queries/           # ③ ④ ⑥ every query, one per file: q01–q09 answer Q1–Q3, q10–q22 feed the dashboard, q23 checks outliers
 │   ├── README.md      #    what each query answers, how it was checked, run time
 │   ├── duckdb/        #    SQL run with DuckDB on the Parquet files in GCS
 │   └── mongo/         #    MQL and Atlas Search pipelines run on MongoDB Atlas

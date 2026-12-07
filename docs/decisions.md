@@ -95,6 +95,18 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
 - **Cost**: the latest numbers stop five and a half months before the data does; pages carry one more note.
 - **Where**: `q10`, `docs/numbers.md`, the README's data section
 
+### Outliers are kept
+- **Decision**: extreme prices and days when one product gets a burst of reviews stay in the data; no review or
+  product is dropped for being unusual.
+- **Why**: they are too few to move a result. Only 22 of the 77,404 tiered products have a price under $1 or over
+  $1,000, and the price bands are open-ended (under $10, $40 and up), so a wrong price rarely changes a band. Days
+  with ≥ 50 reviews for one product (161 products) hold 0.1–0.2% of all reviews and a median 4–8% of those
+  products' own reviews.
+- **Cost**: the burst reviews are mostly praise (6% low-star, against 16–17% on other days), and 64% (Beauty) and
+  53% (Health) of the burst products are in the good tier, against a third normally. A few good-tier products may
+  owe part of their place to a burst.
+- **Where**: `q23`, `docs/numbers.md`, the README's data section
+
 ## AI step: DeepSeek labels a sample, Spark ML tags all low-star reviews
 
 ### DeepSeek for labeling
@@ -226,7 +238,7 @@ what it costs, and where it shows in the repo. The numbers ①–⑦ are the pip
 ### All queries in `queries/`, one per file
 - **Decision**:
   1. `queries/duckdb/` (.sql) and `queries/mongo/` (.js), numbered across both: q01–q09 answer Q1–Q3, q10–q22
-     feed the dashboard (the file name carries the page, e.g. `q15_tab2_...`).
+     feed the dashboard (the file name carries the page, e.g. `q15_tab2_...`), q23 checks outliers.
   2. Each file starts with what it answers, its techniques, how it is checked and its runtime;
      `queries/README.md` lists them, grouped by analysis and by dashboard page.
   3. One copy of each query: the command line (`run_duckdb.py`, `run_mongo.py`) and the dashboard use the same

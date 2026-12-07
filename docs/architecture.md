@@ -64,7 +64,7 @@ flowchart LR
 | ③ Query | DuckDB | `gold/` and `silver/` Parquet in GCS → tables for the slides and the dashboard | `queries/duckdb/` | 1–45 s per query from a laptop |
 | ④ Documents | MongoDB Atlas (free M0) | review sample, labels, complaint summaries | `mongo/`, `queries/mongo/` | 458k reviews of 10,200 products; 365 MB of 512 MB |
 | ⑤ AI step | DeepSeek API, then Spark ML | sampled low-star reviews → complaint labels → a model that tags all of them | `labeling/`, `spark/distill_tags.py` | 10,461 labeled; 7,986,988 tagged |
-| ⑥ Analysis | DuckDB + MQL | queries q01–q09 → answers to Q1–Q3 | `queries/` | |
+| ⑥ Analysis | DuckDB + MQL | queries q01–q09 → answers to Q1–Q3; q23 → outliers | `queries/` | |
 | ⑦ App | Streamlit + Altair; DeepSeek + MongoDB MCP server | queries q10–q22 → 4 pages | `app/` | |
 
 ## Each stage, and why this tool
