@@ -259,5 +259,6 @@ amazon-bad-reviews/
     ├── architecture.md   # the pipeline in detail and why each tool was chosen
     ├── decisions.md      # design decisions by part of the pipeline: why, and at what cost
     ├── chat_tab_data.md  # what the chat page can read
+    ├── dashboard_pages.pdf  # screenshots of the four dashboard pages and what each one is for
     └── figures/          # the architecture diagram and Spark screenshots
 ```
