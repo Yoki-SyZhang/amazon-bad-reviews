@@ -30,7 +30,7 @@ a high low-star rate; Q3 = can a rising low-star rate warn early.
 |---|---|---|---|---|---|---|
 | q01 | `duckdb/q01_tier_low_star_rate.sql` | Ask it twice 1 | Low-star rate per product tier, against Spark's result | aggregation, join with Spark's result | DuckDB − Spark = 0 in every row | 2.0 s |
 | q02 | `duckdb/q02_tag_excess_by_tier.sql` | Q1 | Complaints the bad tier has more of | `COLUMNS(*)` sums, UNPIVOT, FILTER, two joins | low-star reviews per tier = q01 | 3.3 s |
-| q03 | `duckdb/q03_attribute_low_star_rate.sql` | Q2 | Low-star rate by item form, scent and price band | GROUPING SETS, GROUPING(), QUALIFY with two window ranks | groups add up to all tiered products | 1.9 s |
+| q03 | `duckdb/q03_attribute_low_star_rate.sql` | Q2 | For each value of item form, material, scent and price band: low-star rate, share of products in the bad and in the good tier, and bad minus good | GROUPING SETS, GROUPING(), FILTER aggregates | groups add up to all tiered products | 2.3 s |
 | q04 | `duckdb/q04_product_vs_subcategory.sql` | Q1 | Products far worse than their subcategory, and their complaints | window avg / count / percent_rank, QUALIFY, semi-join, UNPIVOT + arg_max | window average = GROUP BY average | 10.8 s |
 | q05 | `duckdb/q05_worst_brand_per_subcategory.sql` | Q2 | Worst brand per subcategory, and its complaints | GROUP BY + HAVING, window count, QUALIFY, join with 8M reviews | low-star count = tagged reviews found | 5.0 s |
 | q06 | `duckdb/q06_early_warning_backtest.sql` | Q3 | Does a rising low-star rate warn early? | RANGE windows over months, LAG, CROSS JOIN VALUES, FILTER | windows recomputed on 200 random rows | 4.0 s |

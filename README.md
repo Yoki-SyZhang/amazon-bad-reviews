@@ -25,7 +25,7 @@ price), plus an alert when a product starts to get worse. The brand can then dec
 | # | Question |
 |---|---|
 | Q1 | Which complaint types show up more in bad products than in good ones, and which of them can the brand fix? |
-| Q2 | Which product attributes (item form, scent, price band, brand) go with a high low-star rate? |
+| Q2 | Which product attributes (item form, material, scent, price band, brand) go with a high low-star rate? |
 | Q3 | Can the trend in a product's low-star share warn early that the product is getting worse? |
 
 **Definitions used everywhere.** A *low-star* review has 1 or 2 stars. A product's *low-star rate* is its low-star
@@ -44,11 +44,11 @@ than 3. The next largest are also product problems (hard to use, poor durability
 returns and price add under 2 each. Some complaints belong to one kind of product: bad taste in Health's
 nutrition shakes and bars, bad smell in fragrances. (`queries/duckdb/q02_*`)
 
-**Q2: attributes matter less than complaints.** Cheap products (under $10) are slightly more often in the bad tier
+**Q2: bad reviews differ by attribute and brand.** Cheap products (under $10) are slightly more often in the bad tier
 (37% and 36% against a normal 33%), and some item forms stand out (clips, strips and aerosols in Beauty; chewables
-and gummies in Health). Brands differ much more: the worst brand of a subcategory has 2–5 times the subcategory's
-low-star rate. Attribute fields are often empty (scent missing for 74–89% of products), so these are associations,
-not causes. (`q03`, `q05`)
+and gummies in Health). Brands differ too: in 20 of 23 subcategories the worst brand has at least twice the
+subcategory's low-star rate, up to 4.8 times. Attribute fields are often empty (scent missing for 74–89% of
+products), so these are associations, not causes. (`q03`, `q05`)
 
 **Q3: yes, a rising low-star rate is an early warning.** The rule "low-star rate over the last 6 months is at least
 10 points above the 6 months before" flags a product; 70% of flagged products are still clearly worse 6 months
@@ -102,7 +102,8 @@ reasons and their costs.
 1. DeepSeek split 2,461 low-star reviews into short complaint phrases; the phrases were clustered and named, which
    gave 12 complaint types for Beauty and 14 for Health (`labeling/taxonomy.md`).
 2. DeepSeek labeled 10,461 low-star reviews with those types, quoting the review for each complaint. Code drops a
-   quote that is not in the review, and 100 labels were checked by hand: 96% of the tags were right.
+   quote that is not in the review, and 100 labels were checked by hand: most tags were right, and the few errors
+   were borderline cases spread over many types.
 3. Labeling all 8 million low-star reviews with the LLM would cost too much, so a TF-IDF + logistic regression model
    in Spark learned the labels and tagged all of them. Against the LLM on held-out reviews, 8 of the 26 complaint
    types reach F1 ≥ 0.7 and are reported as measured; the others are reported as estimates or direction only.
