@@ -1056,7 +1056,7 @@ def slide_conclusions(prs):
          space=2)
 
     # bottom: how a brand team uses it
-    text(s, 66, 380, 828, 18, [[("How a brand team uses it: a monthly check on the dashboard", 12, MAROON, True)]])
+    text(s, 66, 380, 828, 18, [[("How a brand team uses it: the dashboard as a regular tool", 12, MAROON, True)]])
     steps = [("Watch", "Products in alert with the largest rise, and brands getting worse"),
              ("Find the cause", "Which complaint grew, and what customers wrote"),
              ("Act", "Fixable complaints to the product team; shipping and returns to operations"),
