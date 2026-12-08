@@ -23,6 +23,7 @@ sys.path.insert(0, str(HERE.parent / "queries"))
 from run_duckdb import run  # noqa: E402  (the same runner as the command line and the dashboard)
 
 MAROON, GOLD, INK, GRAY, LIGHT = "800000", "EAAA00", "222222", "B4B9C0", "F7F8FA"
+REPO_URL = "https://github.com/Yoki-SyZhang/amazon-bad-reviews"
 SECTIONS = [("Problem", ["Business problem", "Business questions"]),
             ("Pipeline", ["Data", "Architecture"]),
             ("Analysis", ["EDA", "AI steps in the project", "Queries"]),
@@ -238,7 +239,9 @@ def title_slide(prs):
     s = prs.slides.add_slide(prs.slide_layouts[6])
     box(s, 0, 0, 960, 540, MAROON)
     box(s, 0, 0, 12, 540, GOLD)
-    text(s, 66, 90, 828, 200, [[("Decoding Bad Reviews on Amazon", 46, "FFFFFF", True)]], MSO_ANCHOR.BOTTOM)
+    text(s, 66, 64, 828, 200, [[("Decoding Bad Reviews on Amazon", 46, "FFFFFF", True)]], MSO_ANCHOR.BOTTOM)
+    link = text(s, 66, 270, 828, 24, [[(REPO_URL, 14, GOLD, False)]])
+    link.text_frame.paragraphs[0].runs[0].hyperlink.address = REPO_URL      # clickable in slide show
     box(s, 66, 310, 120, 3, GOLD)
     text(s, 66, 330, 828, 24, [[("Turning customer complaints into business insights for beauty and health brands", 18,
                                  "F0E0E0", False)]])
