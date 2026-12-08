@@ -812,7 +812,7 @@ def slide_q1(prs):
     box(s, 622, 108, 5, 254, MAROON)
     full = {"Beauty": "Beauty_and_Personal_Care", "Health": "Health_and_Household"}
     b = lambda c: f"{c} {rate[(full[c], 'bad')]:.1%} vs {rate[(full[c], 'good')]:.1%}"
-    B = 10
+    B = 9.5
     text(s, 636, 114, 250, 246, [
         [("ANSWER", 10, MAROON, True)],
         ["•", (f"Bad-tier products get about four times the low-star share of good ones: {b('Beauty')}, "
@@ -823,6 +823,11 @@ def slide_q1(prs):
           f"{max(other.values()):.0f}", B, INK, False)],
         ["•", (f"Shipping, returns and price add under {max(order.values()):.0f} each, so the brand can fix most "
                "of the gap", B, INK, False)],
+        ["•", (f"In Beauty, good products' low-star reviews mention shipping more "
+               f"({ex('Beauty', 'shipping_problem').share_good:.0%} vs {ex('Beauty', 'shipping_problem').share_bad:.0%}), "
+               f"bad products' mention not effective more ({ex('Beauty', 'not_effective').share_bad:.0%} vs "
+               f"{ex('Beauty', 'not_effective').share_good:.0%}), ", B, INK, False),
+         ("so bad products' bad reviews are about the product itself", B, INK, True)],
         [("WHY AN LLM LABELS THE COMPLAINTS", 10, MAROON, True)],
         ["•", ("Keywords match a word, not a complaint", B, INK, False)],
         ["•", ("Bad taste tag in the Health category, bad vs good products: ", B, INK, False),

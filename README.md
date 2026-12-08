@@ -41,8 +41,10 @@ Bad-tier products get low-star reviews about four times as often as good-tier on
 **Q1: the gap is mostly "it doesn't work", which the brand can fix.** Per 100 reviews, bad-tier products get 11.5
 more "not effective" complaints than good-tier ones in Beauty and 8.7 more in Health; no other complaint adds more
 than 3. The next largest are also product problems (hard to use, poor durability, bad texture), while shipping,
-returns and price add under 2 each. Some complaints belong to one kind of product: bad taste in Health's
-nutrition shakes and bars, bad smell in fragrances. (`queries/duckdb/q02_*`)
+returns and price add under 2 each. Within low-star reviews, good products' complaints lean more to shipping
+(Beauty 13% vs 10%) and bad products' to "not effective" (52% vs 43%), so bad products' bad reviews are about the
+product itself. Some complaints belong to one kind of product: bad taste in Health's nutrition shakes and bars, bad
+smell in fragrances. (`queries/duckdb/q02_*`)
 
 **Q2: bad reviews differ by attribute and brand.** Cheap products (under $10) are slightly more often in the bad tier
 (37% and 36% against a normal 33%), and some item forms stand out (clips, strips and aerosols in Beauty; chewables
